@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-17T22:48:55.452Z",
+  "date": "2026-12-17T23:00:16.056Z",
   "results": [
     {
       "name": "Electron window created",
@@ -39,7 +39,7 @@
     {
       "name": "Webview created with partition",
       "ok": true,
-      "detail": "{\"partition\":\"persist:zaloweb-1797547728058-17975477280760.5566635831882545\",\"src\":\"https://chat.zalo.me/\"}"
+      "detail": "{\"partition\":\"persist:zaloweb-1797548405737-17975484057530.40157401111471946\",\"src\":\"https://chat.zalo.me/\"}"
     },
     {
       "name": "Webview src chat.zalo.me",
@@ -64,7 +64,7 @@
     {
       "name": "After close, next nick opens with own partition",
       "ok": true,
-      "detail": "{\"partition\":\"persist:zaloweb-1797547728058-17975477280770.9983798218772391\"}"
+      "detail": "{\"partition\":\"persist:zaloweb-1797548405737-17975484057540.3900486711796134\"}"
     },
     {
       "name": "Delete nick row",
@@ -84,7 +84,7 @@
     {
       "name": "Version shown",
       "ok": true,
-      "detail": "Phiên bản 0.3.0"
+      "detail": "Phiên bản 0.4.0"
     },
     {
       "name": "Menu 3 friends projects",
@@ -125,8 +125,48 @@
       "name": "Back to account menu",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "Campaigns saved from friends+groups",
+      "ok": true,
+      "detail": "[[\"Nhắn tin 17/12/2026\",\"friends\",\"waiting\"],[\"Nhóm hằng ngày\",\"groups\",\"waiting\"]]"
+    },
+    {
+      "name": "Campaigns persist after reload in menu 5",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Run selected campaign",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Pause selected all campaigns",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Run all campaigns",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Copy campaign",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Delete campaign",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Daily reset keeps history",
+      "ok": true,
+      "detail": "[{\"date\":\"2026-12-17\",\"at\":\"2026-12-17T23:00:13.436Z\",\"note\":\"Tạo chiến dịch\"},{\"date\":\"2026-12-17\",\"at\":\"2026-12-17T23:00:13.659Z\",\"note\":\"Chạy tiếp\"},{\"date\":\"2026-12-17\",\"at\":\"2026-12-17T23:00:14.754Z\",\"note\":\"Chạy tiếp\"},{\"date\":\"2000-01-01\",\"done\":9,\"note\":\"Reset giới hạn ngày\"},{\"date\":\"2026-12-17\",\"at\":\"2026-12-17T23:00:14.952Z\",\"note\":\"Chạy tiếp\"}]"
     }
   ],
-  "passed": 25,
+  "passed": 33,
   "failed": 0
 }

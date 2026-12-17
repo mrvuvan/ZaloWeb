@@ -1,6 +1,6 @@
 {
   "name": "zaloweb-desktop",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "ZaloWeb Desktop - Proxy, nick va webview rieng",
   "main": "src/main.js",
   "scripts": {
