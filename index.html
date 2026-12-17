@@ -121,8 +121,8 @@ proxy2.example.com:8080:username:password"></textarea>
 <div id="proxyAccountRows"><p class="muted">Chưa chọn proxy.</p></div>
 <div class="row" style="margin-top:12px"><button id="addNickRowBtn" disabled>＋ Thêm dòng nick</button><span id="proxyAccountStatus" class="small muted"></span></div>
 <div id="loginFrameWrap" class="hidden" style="margin-top:14px">
-<div class="row" style="justify-content:space-between"><b id="loginFrameTitle"></b><span><button class="secondary" id="reloadLoginFrameBtn">Mở lại cửa sổ QR</button> <button class="secondary" id="closeLoginFrameBtn">Đóng hướng dẫn</button></span></div>
-<div class="card" style="margin-top:10px"><b>Đã mở cửa sổ Zalo chính thức để quét QR.</b><p class="muted">Zalo không hiển thị QR khi nhúng trong khung web, nên cửa sổ đăng nhập riêng sẽ hiện mã QR. Quét QR xong, quay lại đây bấm <b>Đã đăng nhập</b> ở dòng nick.</p></div>
+<div class="row" style="justify-content:space-between"><b id="loginFrameTitle"></b><span><button class="secondary" id="reloadLoginFrameBtn">Tải lại QR</button> <button class="secondary" id="closeLoginFrameBtn">Đóng khung QR</button></span></div>
+<div class="card" style="margin-top:10px"><label>Địa chỉ máy chủ ZaloWeb (API HTTPS)<input id="apiBaseInput" placeholder="https://api.example.com" style="width:100%"></label><p class="muted" id="qrStatus">Chưa kết nối máy chủ giữ phiên. Bước 1 chưa chốt cho tới khi QR hiện ngay trong khung này.</p><img id="qrImage" alt="Mã QR đăng nhập Zalo" style="display:none;max-width:560px;width:100%;border:1px solid #cbd5e1;border-radius:10px"></div>
 </div></div>
 </section>
 <section id="tab-inbox" class="hidden">
@@ -581,22 +581,39 @@ function renderProxyDetail(){
  document.querySelectorAll('[data-confirm-account]').forEach(b=>b.onclick=()=>{const a=p.accounts.find(x=>x.id===b.dataset.confirmAccount);a.logged=!a.logged;saveProxyProfiles();renderProxyProfiles()});
  document.querySelectorAll('[data-delete-account]').forEach(b=>b.onclick=()=>{p.accounts=p.accounts.filter(a=>a.id!==b.dataset.deleteAccount);saveProxyProfiles();renderProxyProfiles()});
 }
-let zaloPopup=null;
-function openZaloPopup(){
- zaloPopup=window.open('https://chat.zalo.me/','zaloweb-zalo-login','popup=yes,width=560,height=820,left=120,top=60');
- if(!zaloPopup)alert('Trình duyệt đang chặn cửa sổ bật lên. Hãy cho phép popup cho trang này rồi bấm lại.');
- else zaloPopup.focus();
+let currentLogin=null;
+function apiBase(){return (localStorage.getItem('zaloweb-api-base')||'').replace(/\/$/,'')}
+async function loadQr(){
+ if(!currentLogin)return;
+ const base=apiBase();
+ $('apiBaseInput').value=base;
+ if(!base){$('qrStatus').textContent='Chờ máy chủ ZaloWeb: nhập địa chỉ API HTTPS của backend để QR hiện ngay trong trang này. Bước 1 chưa chốt.';$('qrImage').style.display='none';return}
+ const password=prompt('Nhập password proxy cho phiên này (không lưu):','')||'';
+ $('qrStatus').textContent='Đang tạo phiên trình duyệt phía máy chủ và tải QR...';
+ try{
+  const created=await fetch(base+'/api/sessions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({proxyId:currentLogin.p.id,accountId:currentLogin.a.id,proxy:{...currentLogin.p,password}})});
+  if(!created.ok)throw new Error((await created.json()).error||'Không tạo được phiên');
+  const session=await created.json();
+  const qrRes=await fetch(base+'/api/sessions/'+encodeURIComponent(session.id)+'/qr');
+  if(!qrRes.ok)throw new Error((await qrRes.json()).error||'Không tải được QR');
+  const qr=await qrRes.json();
+  $('qrImage').src=qr.image;$('qrImage').style.display='block';
+  $('qrStatus').textContent=qr.hasQr?'QR đã hiện trong trang web. Quét QR xong bấm Đã đăng nhập ở dòng nick.':'Máy chủ đã trả khung đăng nhập nhưng chưa xác nhận thấy QR.';
+ }catch(e){$('qrStatus').textContent='Chưa tải được QR từ máy chủ: '+e.message;$('qrImage').style.display='none'}
 }
 function openLoginFrame(p,a){
  if(openManageAccountId)return alert('Đang mở một nick ở Quản Lý Zalo. Hãy đóng nick đó trước.');
+ currentLogin={p,a};
  $('loginFrameTitle').textContent=`Đăng nhập ${a.name} — ${p.name}`;
  $('loginFrameWrap').classList.remove('hidden');
- openZaloPopup();
+ $('apiBaseInput').value=apiBase();
+ loadQr();
  $('loginFrameWrap').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function closeLoginFrame(){$('loginFrameWrap').classList.add('hidden')}
 $('closeLoginFrameBtn').onclick=closeLoginFrame;
-$('reloadLoginFrameBtn').onclick=openZaloPopup;
+$('reloadLoginFrameBtn').onclick=loadQr;
+document.addEventListener('change',e=>{if(e.target.id==='apiBaseInput'){localStorage.setItem('zaloweb-api-base',e.target.value.trim());loadQr()}});
 $('addNickRowBtn').onclick=()=>{const p=selectedProxy();if(!p)return;if(p.accounts.length>=6)return alert('Một proxy tối đa 6 nick.');p.accounts.push({id:'acc-'+Date.now()+'-'+Math.random().toString(16).slice(2),name:'Nick '+String(p.accounts.length+1).padStart(2,'0'),logged:false});saveProxyProfiles();renderProxyProfiles()};
 function addProxyProfile(name,protocol,host,port,username){
  if(!/^[A-Za-z0-9.-]+$/.test(host)||port<1||port>65535)return false;
@@ -618,11 +635,11 @@ function renderManageAccounts(){
    if(openManageAccountId)return alert('Chỉ mở một nick tại một thời điểm. Hãy đóng nick hiện tại trước.');
    const found=rows.find(x=>x.a.id===b.dataset.openManage);openManageAccountId=found.a.id;closeLoginFrame();
    $('manageFrameTitle').textContent=`ZALO WEB — ${found.a.name} · ${found.p.name}`;
-   openZaloPopup();$('manageFrameCard').classList.remove('hidden');renderManageAccounts();
+   $('manageFrameCard').classList.remove('hidden');renderManageAccounts();
    $('manageFrameCard').scrollIntoView({behavior:'smooth',block:'start'});
  });
 }
-$('closeManageFrameBtn').onclick=()=>{openManageAccountId=null;if(zaloPopup&&!zaloPopup.closed)zaloPopup.close();$('manageFrameCard').classList.add('hidden');renderManageAccounts()};
+$('closeManageFrameBtn').onclick=()=>{openManageAccountId=null;$('manageFrameCard').classList.add('hidden');renderManageAccounts()};
 renderProxyProfiles();
 
 api('/api/capabilities').then(d=>{if(!$('capabilities'))return;$('capabilities').innerHTML=`<table><thead><tr><th>Kênh</th><th>Người gửi</th><th>Nhận realtime</th><th>Gửi tự động</th><th>Điều kiện</th></tr></thead><tbody>${Object.values(d.channels).map(c=>`<tr><td><b>${esc(c.label)}</b></td><td>${esc(c.senderIdentity)}</td><td>${c.canReceiveRealtime?'Có':'Không'}</td><td>${c.canSendAutomated?'Có':'Không'}</td><td>${esc(c.reason)}</td></tr>`).join('')}</tbody></table>`});
