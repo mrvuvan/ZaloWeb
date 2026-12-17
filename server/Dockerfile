@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/playwright:v1.49.1-noble
+FROM mcr.microsoft.com/playwright:v1.66.0-noble
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4319 ZALOWEB_DATA_DIR=/data
 COPY package*.json ./

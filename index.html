@@ -594,7 +594,7 @@ async function refreshQr(){
   if(qr.image){$('qrImage').src=qr.image;$('qrImage').style.display='block'}
   $('qrStatus').textContent=qr.state==='starting'?'Máy chủ đang mở phiên Zalo qua proxy, QR sẽ hiện ngay trong khung này...':qr.state==='error'?('Phiên Zalo lỗi: '+(qr.error||'không tải được trang đăng nhập')):qr.state==='logged_in'?'Phiên đã đăng nhập. Bấm Đã đăng nhập ở dòng nick.':qr.state==='expired'?'QR đã hết hạn. Bấm Tải lại QR.':qr.hasQr?'QR đã hiện trong trang web. Quét QR xong hệ thống tự cập nhật trạng thái.':'Máy chủ đã trả khung đăng nhập nhưng chưa xác nhận thấy QR.';
   clearTimeout(qrPollTimer);if(qr.state==='waiting_qr'||qr.state==='starting')qrPollTimer=setTimeout(refreshQr,5000);
- }catch(e){$('qrStatus').textContent='Chưa tải được QR từ máy chủ: '+e.message;$('qrImage').style.display='none'}
+ }catch(e){$('qrStatus').textContent='Chưa tải được QR từ máy chủ: '+e.message+' Đang thử lại...';clearTimeout(qrPollTimer);qrPollTimer=setTimeout(refreshQr,5000)}
 }
 async function loadQr(){
  if(!currentLogin)return;

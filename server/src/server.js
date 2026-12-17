@@ -62,7 +62,8 @@ async function createSession(input) {
     try {
       await page.goto('https://chat.zalo.me/', { waitUntil: 'domcontentloaded', timeout: 60000 });
       await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-      await page.waitForTimeout(1500);
+      await page.waitForFunction(() => /quét mã|đăng nhập bằng mã qr/i.test(document.body ? document.body.innerText : '') || !!document.querySelector('canvas, img[src*="qr"], img[alt*="QR"]'), null, { timeout: 45000 }).catch(() => {});
+      await page.waitForTimeout(1000);
       session.state = 'ready';
     } catch (error) {
       session.state = 'error';
