@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZaloWeb MVP — Mở trực tiếp, không cần npm</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef4fb;color:#142951;font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(135deg,#0757d6,#0a8a7a);color:#fff;padding:28px 20px}header .wrap,main{max-width:1180px;margin:auto}
+h1{margin:4px 0 8px;font-size:clamp(28px,4vw,42px);letter-spacing:-.04em}header p{margin:0;opacity:.92;max-width:820px}
+.badge{display:inline-block;background:#ffffff2b;border:1px solid #ffffff55;padding:4px 10px;border-radius:999px;font-weight:700;font-size:13px}
+main{padding:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.card{background:#fff;border:1px solid #dce5f2;border-radius:18px;padding:18px;box-shadow:0 12px 35px #20376212;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:20px}h3{margin:0 0 8px}.muted{color:#5a6d8c}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,.btn{background:#095be5;color:#fff;border:0;border-radius:11px;padding:10px 15px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+button.secondary{background:#eef4ff;color:#174a9c;border:1px solid #bfd3f5}button.green{background:#087e70}button:disabled{opacity:.5;cursor:not-allowed}
+label{display:block;font-weight:700;margin:12px 0 6px}input,select,textarea{width:100%;border:1px solid #c8d6ec;border-radius:11px;padding:10px 12px;font:inherit;background:#fff}
+textarea{min-height:118px;resize:vertical}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;padding:9px;border-top:1px solid #e4ebf5;vertical-align:top}th{color:#47617f;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#e8f2ff;color:#1450ad;font-weight:700;font-size:12px}.pill.warn{background:#fff3d6;color:#8a5a00}.pill.bad{background:#ffe8e8;color:#a11}.pill.ok{background:#e2f6ef;color:#08704f}
+.stat{font-size:32px;font-weight:850;letter-spacing:-.04em}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}.tabs button{background:#fff;color:#244a7d;border:1px solid #c8d6ec}.tabs button.active{background:#095be5;color:#fff}
+.hidden{display:none}code{background:#eef4ff;padding:1px 5px;border-radius:6px}.task{border:1px solid #dce5f2;border-radius:14px;padding:13px;margin:10px 0;background:#fbfdff}.small{font-size:13px}
+@media(min-width:900px){main{max-width:none;margin-left:228px;padding:20px 26px}.tabs{position:fixed;left:0;top:0;bottom:0;width:212px;background:#0b2a5b;padding:92px 14px 20px;flex-direction:column;flex-wrap:nowrap;z-index:5}.tabs:before{content:'ZALOWEB';position:absolute;top:26px;left:20px;color:#fff;font-weight:900;letter-spacing:.12em;font-size:20px}.tabs:after{content:'Quản lý · Nhắn tin · Lịch trình';position:absolute;top:56px;left:20px;color:#bcd4ff;font-size:12px}.tabs button{text-align:left;background:transparent;color:#dce9ff;border:0;padding:12px 14px}.tabs button.active{background:#f59e0b;color:#fff}.tabs button:hover{background:#f59e0b33}header{margin-left:212px}header .wrap{max-width:none}}
+@media(max-width:640px){main{padding:12px}th:nth-child(3),td:nth-child(3){display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<span class="badge">MỞ TRỰC TIẾP · KHÔNG CẦN NPM · MÔ PHỎNG · CHƯA ĐĂNG NHẬP ZALO</span>
+<h1>ZaloWeb vận hành tự tin, đúng kênh</h1>
+<p>Tài khoản cá nhân đi đường thủ công qua Zalo Web chính thức. OA/ZBS/Bot đi đường tự động chính thức khi có quyền. Bản này chứng minh lõi sản phẩm bằng dữ liệu giả, chưa gửi tin thật.</p>
+</div></header>
+<main>
+<div class="grid">
+<section class="card"><div class="muted">Liên hệ sẵn sàng</div><div class="stat" id="statReady">0</div><div class="small muted">Đúng định dạng, không trùng, có đồng ý</div></section>
+<section class="card"><div class="muted">Việc đã lập kế hoạch</div><div class="stat" id="statTasks">0</div><div class="small muted">Thủ công hoặc mô phỏng API</div></section>
+<section class="card"><div class="muted">Đã xác nhận / mô phỏng xong</div><div class="stat" id="statDone">0</div><div class="small muted">Không ghi nhận như xác thực từ Zalo</div></section>
+<section class="card"><div class="muted">Kênh đang chọn</div><div class="stat" id="statChannel" style="font-size:22px;padding-top:8px">Cá nhân</div><div class="small muted" id="channelReason"></div></section>
+</div>
+
+<nav class="tabs" id="tabs">
+<button data-tab="accounts" class="active">Tài khoản Zalo</button>
+<button data-tab="manage">Quản Lý Zalo</button>
+<button data-tab="campaign">Nhắn tin</button>
+<button data-tab="groupreach">Kết bạn · Mời nhóm</button>
+<button data-tab="schedule">Nhóm · Lịch trình</button>
+<button data-tab="templates">Mẫu tin nhắn</button>
+<button data-tab="inbox">Hộp thư OA</button>
+<button data-tab="api">Tài liệu API</button>
+<button data-tab="bot">Cấu hình Bot Zalo</button>
+<button data-tab="report">Báo cáo</button>
+</nav>
+
+<section id="tab-campaign" class="hidden">
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+<div class="card">
+<h2>Nhắn tin theo số điện thoại</h2>
+<p class="muted small">Mỗi dòng: <code>Tên, SĐT, Tag, đồng ý</code>. Chỉ dòng có đồng ý mới vào kế hoạch.</p>
+<textarea id="contactsText">An Nguyễn,0901234567,Khách cũ,yes
+Bình Trần,+84912345678,Khách mới,yes
+An trùng,0901234567,Khách cũ,yes
+Chi Lê,0987654321,Khách cũ,no
+Số lỗi,12345,Khách mới,yes
+Dung Phạm,0935555010,VIP,yes</textarea>
+<div class="row" style="margin-top:12px"><button id="previewBtn">Kiểm tra & lọc</button>
+<label class="btn secondary" for="importFile" style="margin:0">Nhập CSV/TXT</label><input id="importFile" type="file" accept=".csv,.txt" class="hidden">
+<button class="secondary" id="exportContactsBtn">Xuất liên hệ CSV</button><span id="contactSummary" class="muted small"></span></div>
+<div class="grid" style="grid-template-columns:1fr 180px;margin-top:10px">
+<input id="contactSearch" type="search" placeholder="Tìm tên, SĐT hoặc tag…">
+<select id="contactStatus"><option value="">Mọi trạng thái</option><option value="ready">Sẵn sàng</option><option value="duplicate">Trùng số</option><option value="no_consent">Chưa đồng ý</option><option value="invalid_phone">SĐT không hợp lệ</option></select>
+</div>
+<div id="contactTable"></div>
+</div>
+<div class="card">
+<h2>Thêm chiến dịch nhắn tin</h2>
+<label>Loại chiến dịch</label><select id="campaignType"><option value="phone">Nhắn tin theo số điện thoại</option><option value="friends">Nhắn tin theo bạn bè</option><option value="group_members">Nhắn tin theo thành viên nhóm</option></select>
+<label>Tài khoản gửi / kênh</label>
+<select id="channel">
+<option value="personal_manual">Tài khoản cá nhân — tạo việc thủ công</option>
+<option value="oa">OA — mô phỏng OpenAPI</option>
+<option value="zbs_phone">ZBS Template qua SĐT — mô phỏng</option>
+<option value="zalo_bot">Zalo Bot beta — mô phỏng</option>
+</select>
+<label>Tên chiến dịch</label><input id="campaignName" value="Chiến dịch chăm sóc khách cũ">
+<label>Tên tài khoản / OA / Bot</label><input id="accountLabel" value="Tài khoản chính">
+<label>Mẫu tin</label><textarea id="template">Xin chào {{ten}}, cảm ơn bạn đã đồng hành cùng chúng tôi. Đây là tin nhắn mẫu trong bản mô phỏng.</textarea>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+<div><label>Khoảng nghỉ (giây)</label><input id="interval" type="number" value="30" min="0"></div>
+<div><label>Giới hạn mỗi ngày</label><input id="dailyLimit" type="number" value="100" min="1"></div>
+<div><label>Giờ bắt đầu (để trống = ngay)</label><input id="startAt" type="datetime-local"></div>
+<div><label>Loại trừ SĐT (mỗi dòng một số)</label><textarea id="suppression" style="min-height:44px" placeholder="0900000000"></textarea></div>
+</div>
+<p class="small muted" id="templatePreview"></p>
+<div class="row" style="margin-top:14px"><button class="green" id="planBtn">Thêm &amp; bắt đầu</button>
+<a class="btn secondary" href="https://chat.zalo.me/" target="_blank" rel="noopener noreferrer">Mở Zalo Web chính thức ↗</a></div>
+<p class="small muted">Với tài khoản cá nhân, nút trên chỉ mở tab chính thức. Hệ thống không đọc hội thoại, không lấy phiên và không tự gửi.</p>
+</div>
+</div>
+<div class="card"><div class="row" style="justify-content:space-between"><h2>Lịch trình &amp; hàng đợi</h2>
+<div class="row"><button class="secondary" id="pauseBtn">Tạm dừng</button><button class="secondary" id="cancelBtn">Hủy việc còn chờ</button><button class="secondary" id="exportTasksBtn">Xuất việc CSV</button><button class="secondary" id="clearBtn">Xóa dữ liệu đã lưu</button></div></div>
+<p class="small muted" id="queueState"></p><div id="tasks"><p class="muted">Chưa có kế hoạch. Bấm “Kiểm tra & lọc”, rồi “Tạo kế hoạch”.</p></div></div>
+</section>
+
+<section id="tab-accounts">
+<div class="card"><h2>1. TÀI KHOẢN ZALO — PROXY VÀ ĐĂNG NHẬP NICK</h2>
+<p class="muted">Nhập nhiều proxy tại đây. Chọn một proxy để mở màn hình đăng nhập các nick thuộc proxy đó. Mỗi dòng là một nick; bấm <b>Thêm dòng nick</b> để thêm nick mới. Một proxy dùng tối đa 6 nick.</p>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+<div><label>Tên proxy</label><input id="newProxyName" placeholder="Proxy 01"></div>
+<div><label>Giao thức</label><select id="newProxyProtocol"><option>HTTP</option><option>SOCKS5</option></select></div>
+<div><label>Host *</label><input id="newProxyHost" placeholder="proxy.example.com"></div>
+<div><label>Port *</label><input id="newProxyPort" type="number" min="1" max="65535" placeholder="8080"></div>
+<div><label>Username</label><input id="newProxyUsername" autocomplete="off"></div>
+<div><label>Password</label><input id="newProxyPassword" type="password" autocomplete="new-password"></div>
+</div>
+<div class="row" style="margin-top:12px"><button id="addProxyProfileBtn">Thêm Proxy</button><span class="small muted">Password proxy không được lưu vào file/trình duyệt.</span></div>
+<label style="margin-top:14px">Nhập nhiều proxy — mỗi dòng theo 1 trong 3 dạng: host:port · user:pass@host:port · host:port:user:pass</label>
+<textarea id="bulkProxyProfiles" placeholder="proxy1.example.com:8080
+proxy2.example.com:8080:username:password"></textarea>
+<div class="row" style="margin-top:10px"><button class="secondary" id="addBulkProxyProfilesBtn">Thêm hàng loạt Proxy</button></div>
+</div>
+<div class="card"><h2>DANH SÁCH PROXY</h2><div id="proxyProfileList"></div></div>
+<div class="card" id="proxyDetailCard"><h2 id="proxyDetailTitle">CHỌN MỘT PROXY ĐỂ ĐĂNG NHẬP NICK</h2>
+<div id="proxyAccountRows"><p class="muted">Chưa chọn proxy.</p></div>
+<div class="row" style="margin-top:12px"><button id="addNickRowBtn" disabled>＋ Thêm dòng nick</button><span id="proxyAccountStatus" class="small muted"></span></div>
+<div id="loginFrameWrap" class="hidden" style="margin-top:14px">
+<div class="row" style="justify-content:space-between"><b id="loginFrameTitle"></b><span><button class="secondary" id="reloadLoginFrameBtn">Tải lại QR</button> <button class="secondary" id="closeLoginFrameBtn">Đóng khung đăng nhập</button></span></div>
+<iframe id="loginFrame" title="Đăng nhập Zalo" style="width:100%;height:720px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;margin-top:10px" referrerpolicy="no-referrer"></iframe>
+</div></div>
+</section>
+<section id="tab-inbox" class="hidden">
+<div class="card"><h2>Hộp thư OA mô phỏng</h2>
+<p class="muted">Sự kiện giả lập theo mô hình webhook: người dùng nhắn OA → hệ thống tạo hội thoại → nhân viên trả lời qua adapter mô phỏng.</p>
+<div id="inbox"></div>
+<div class="row"><button id="fakeIncoming">Nhận tin giả lập</button><button class="secondary" id="fakeReply">Trả lời mô phỏng</button></div>
+</div>
+</section>
+
+<section id="tab-report" class="hidden">
+<div class="card"><h2>Báo cáo đối soát</h2><div id="report"><p class="muted">Chưa có dữ liệu.</p></div></div>
+</section>
+
+<section id="tab-manage" class="hidden">
+<div class="card"><h2>2. QUẢN LÝ ZALO</h2>
+<p class="muted">Toàn bộ nick đã xác nhận đăng nhập ở mục 1 hiển thị tại đây. Bấm một nick để mở Zalo Web của nick đó ngay trong app. Chỉ mở một nick tại một thời điểm; phải đóng nick hiện tại mới mở được nick tiếp theo.</p>
+<div id="manageAccountList"></div></div>
+<div class="card hidden" id="manageFrameCard">
+<div class="row" style="justify-content:space-between"><h2 id="manageFrameTitle">ZALO WEB</h2><button id="closeManageFrameBtn">Đóng nick này</button></div>
+<p class="small muted">Màn hình này dùng để nhắn tin chăm sóc khách hàng. Khi thao tác xong, bấm Đóng nick này rồi mới chọn nick khác.</p>
+<iframe id="manageFrame" title="Quản lý Zalo" style="width:100%;height:760px;border:1px solid #cbd5e1;border-radius:10px;background:#fff" referrerpolicy="no-referrer"></iframe>
+</div>
+</section>
+<section id="tab-proxy" class="hidden" style="display:none!important"><div class="card"><h2>QUẢN LÝ PROXY</h2>
+<p class="muted small">Nhập proxy để quản lý/gán cho nick. Bản HTML chạy trong trình duyệt không thể tự đổi đường mạng của tab Zalo Web; muốn proxy có hiệu lực thật phải cấu hình ở trình duyệt/profile hoặc ứng dụng desktop. Mật khẩu proxy không được lưu vào file/localStorage.</p>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+<div><label>Giao thức</label><select id="proxyProtocol"><option>HTTP</option><option>SOCKS5</option></select></div>
+<div><label>Host *</label><input id="proxyHost" placeholder="103.0.0.1 hoặc proxy.example.com"></div>
+<div><label>Port *</label><input id="proxyPort" type="number" min="1" max="65535" placeholder="8080"></div>
+<div><label>Username</label><input id="proxyUsername" placeholder="Username nếu có"></div>
+<div><label>Password</label><input id="proxyPassword" type="password" placeholder="Không lưu mật khẩu"></div>
+<div><label>Gán cho nick</label><select id="proxyAccount"><option>Nick mẫu 01</option><option>Nick mẫu 02</option><option>Nick mẫu 03</option><option>Nick mẫu 04</option><option>Nick mẫu 05</option><option>Nick mẫu 06</option></select></div>
+</div>
+<div class="grid" style="grid-template-columns:1fr 1fr"><div><label>Số nick tối đa / proxy</label><input id="proxyCapacity" type="number" value="6" min="1" max="6"></div><label><input type="checkbox" id="proxyAssignAll" checked style="width:auto"> Gán proxy này cho cả 6 nick</label></div>
+<div class="row" style="margin-top:12px"><button id="addProxyBtn">Thêm Proxy</button><button class="secondary" id="checkProxyBtn">Kiểm tra định dạng</button><span id="proxyCheckResult" class="small muted"></span></div>
+<label>Nhập nhanh nhiều proxy (mỗi dòng host:port hoặc host:port:username:password)</label>
+<textarea id="proxyBulk" placeholder="103.0.0.1:8080"></textarea>
+<div class="row"><button class="secondary" id="addProxyBulkBtn">Thêm hàng loạt</button></div>
+<div id="proxyList"></div></div></section>
+<section id="tab-schedule" class="hidden"><div class="card"><h2>LỊCH TRÌNH</h2>
+<div class="grid" style="grid-template-columns:1fr 180px 160px auto"><input id="scheduleName" placeholder="Tên chiến dịch"><select id="scheduleRepeat"><option>Ngày</option><option>Phút</option><option>Giờ</option><option>Tuần</option><option>Tháng</option></select><input id="scheduleEvery" type="number" value="1" min="1"><button id="addScheduleBtn">Thêm lịch trình</button></div>
+<div id="scheduleList"></div></div></section>
+<section id="tab-templates" class="hidden"><div class="card"><h2>MẪU TIN NHẮN</h2>
+<label>Tên mẫu *</label><input id="templateName" placeholder="Chăm sóc khách cũ">
+<label>Nội dung *</label><textarea id="templateBody">Xin chào {name}, cảm ơn bạn đã đồng hành cùng chúng tôi.</textarea>
+<div class="row"><button id="addTemplateBtn">Thêm mới</button><span class="muted small">Biến hỗ trợ: {name}, {full_name}, {{ten}}, {{sdt}}, {{tag}}</span></div>
+<div id="templateList"></div></div></section>
+<section id="tab-api" class="hidden"><div class="card"><h2>TÀI LIỆU API (MÔ PHỎNG)</h2>
+<p class="muted">Khung đối chiếu giao diện: API key ẩn/hiện/đổi key, endpoint gửi tin/kết bạn theo SĐT, lấy nhóm/thành viên/bạn bè, trạng thái tài khoản, webhook tin nhắn mới, giới hạn tần suất và mã lỗi. Bản MVP chưa cấp key và chưa gọi API thật.</p>
+<table><thead><tr><th>Nhóm</th><th>Endpoint mô phỏng</th><th>Trạng thái</th></tr></thead><tbody>
+<tr><td>Gửi tin</td><td><code>POST /api/messages</code></td><td>${''}Mô phỏng</td></tr>
+<tr><td>Chiến dịch</td><td><code>POST /api/campaigns/plan</code></td><td>Đã có</td></tr>
+<tr><td>Webhook OA</td><td><code>POST /webhooks/oa</code></td><td>Mô phỏng</td></tr></tbody></table></div></section>
+<section id="tab-bot" class="hidden"><div class="card"><h2>CẤU HÌNH BOT ZALO (MÔ PHỎNG)</h2>
+<ol><li>Tạo bot</li><li>Lấy token qua kênh chính thức</li><li>Kết nối tài khoản/OA được ủy quyền</li><li>Kiểm tra bằng tin giả lập</li></ol>
+<p class="muted small">Bot đang tắt trong bản MVP; không nhập token vào file HTML này.</p></div></section>
+
+<section id="tab-groupreach" class="hidden">
+<div class="card"><h2>KẾT BẠN / NHẮN TIN THEO THÀNH VIÊN NHÓM</h2>
+<p class="muted small">Bố cục đối chiếu trực tiếp với tool mẫu. Chỉ dùng danh sách bạn được quyền xem: nhóm bạn quản trị, thành viên hiển thị, bạn bè của tài khoản hoặc người đã đồng ý. Link của nhóm ẩn thành viên không được dùng để bóc danh sách ẩn.</p>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+<div>
+<label>Tên chiến dịch *</label><input id="reachName" value="Kết bạn thành viên nhóm mẫu">
+<label>Loại thao tác</label><select id="reachAction"><option value="friend">Kết bạn kèm lời chào</option><option value="message">Nhắn tin mời vào nhóm</option><option value="invite">Mời bạn bè vào nhóm</option></select>
+<label>Đổi tài khoản nếu lỗi (lần)</label><input id="reachSwitch" type="number" value="1" min="1">
+<div class="grid" style="grid-template-columns:1fr 1fr"><div><label>Tạm dừng sau mỗi (tin)</label><input id="reachBatch" type="number" value="10" min="1"></div>
+<div><label>Nghỉ ngẫu nhiên từ (giây)</label><input id="reachRest" type="number" value="30" min="30"></div>
+<div><label>Giới hạn thực thi / ngày</label><input id="reachLimit" type="number" value="50" min="1"></div>
+<div><label>Lọc trùng</label><select id="reachDedupe"><option value="1">Bật</option><option value="0">Tắt</option></select></div></div>
+<label>Thời gian bắt đầu chạy</label><input id="reachStart" type="datetime-local">
+<label>Nội dung lời chào / tin nhắn *</label><textarea id="reachTemplate">Xin chào {name}, mình mời bạn tham gia nhóm của mình tại {{link}}. Nếu không quan tâm, bạn cứ bỏ qua tin này nhé.</textarea>
+<label>Link mời vào nhóm của bạn</label><input id="inviteLink" value="https://zalo.me/g/nhom-mau">
+<p class="small muted">Biến: {name}, {full_name}, {{ten}}, {{link}}. Mời vào nhóm trong tool mẫu chỉ lấy từ danh sách bạn bè, không có Load theo link.</p>
+</div>
+<div>
+<h3>Danh sách tài khoản tham gia chiến dịch</h3>
+<div class="grid" style="grid-template-columns:1fr 1fr 1fr"><input class="account-name" value="Nick mẫu 01"><input class="account-name" value="Nick mẫu 02"><input class="account-name" value="Nick mẫu 03"><input class="account-name" value="Nick mẫu 04"><input class="account-name" value="Nick mẫu 05"><input class="account-name" value="Nick mẫu 06"></div>
+<table><thead><tr><th></th><th>Số điện thoại</th><th>Tên</th><th>Chiến dịch đang chạy</th></tr></thead><tbody>
+<tr><td><input type="checkbox" class="reach-account" value="Nick mẫu 01" checked style="width:auto"></td><td>090•••0001</td><td>Nick mẫu 01</td><td>0</td></tr>
+<tr><td><input type="checkbox" class="reach-account" value="Nick mẫu 02" checked style="width:auto"></td><td>090•••0002</td><td>Nick mẫu 02</td><td>0</td></tr>
+<tr><td><input type="checkbox" class="reach-account" value="Nick mẫu 03" style="width:auto"></td><td>090•••0003</td><td>Nick mẫu 03</td><td>1</td></tr>
+<tr><td><input type="checkbox" class="reach-account" value="Nick mẫu 04" style="width:auto"></td><td>090•••0004</td><td>Nick mẫu 04</td><td>0</td></tr>
+<tr><td><input type="checkbox" class="reach-account" value="Nick mẫu 05" style="width:auto"></td><td>090•••0005</td><td>Nick mẫu 05</td><td>0</td></tr>
+<tr><td><input type="checkbox" class="reach-account" value="Nick mẫu 06" style="width:auto"></td><td>090•••0006</td><td>Nick mẫu 06</td><td>0</td></tr>
+</tbody></table>
+<h3>Nguồn thành viên</h3>
+<label><input type="radio" name="loadMode" value="group" checked style="width:auto"> Load thành viên theo nhóm</label>
+<label><input type="radio" name="loadMode" value="link" style="width:auto"> Load thành viên theo link</label>
+<div id="loadByGroup"><label>Nhóm bạn quản trị / được quyền xem</label><input id="groupSource" value="Nhóm mẫu — thành viên hiển thị">
+<div class="row" style="margin-top:10px"><button id="loadMembersBtn">Tải nhóm / thành viên hiển thị</button></div></div>
+<div id="loadByLink" class="hidden"><label>Link nhóm được phép xem thành viên</label><textarea id="groupLinks" placeholder="Mỗi link 1 dòng"></textarea>
+<div class="row" style="margin-top:10px"><button id="loadLinkBtn">Tải từ link</button><span class="small muted">Bản mô phỏng chỉ nạp dữ liệu mẫu; không truy cập link thật.</span></div></div>
+<h3>Rà soát người đã tương tác công khai trong nhóm</h3>
+<p class="small muted">Chỉ dùng tin nhắn tài khoản của bạn được phép xem trong nhóm bạn tham gia/quản trị. Hệ thống chỉ đếm người đã tự nhắn/tương tác, không suy ra thành viên im lặng và không bóc danh sách ẩn. Tương tác công khai không tự động đồng nghĩa đồng ý nhận tin riêng.</p>
+<label>Dán nhật ký tương tác (mỗi dòng: Tên | nội dung hoặc Tên: nội dung)</label>
+<textarea id="interactionLog" placeholder="An Nguyễn | Cho mình xin link tham gia&#10;Bình Trần: Mình quan tâm&#10;An Nguyễn | Cảm ơn bạn"></textarea>
+<div class="grid" style="grid-template-columns:1fr 1fr"><div><label>Tối thiểu số lần tương tác</label><input id="interactionMin" type="number" value="1" min="1"></div>
+<div><label>Từ khóa quan tâm (cách nhau dấu phẩy, để trống là tất cả)</label><input id="interactionKeywords" placeholder="link, tham gia, quan tâm"></div></div>
+<div class="row" style="margin-top:10px"><button id="scanInteractionsBtn">Rà soát tương tác</button><span id="interactionSummary" class="small muted"></span></div>
+<label><input type="checkbox" id="manualContextConfirm" style="width:auto"> Tôi xác nhận mình là thành viên/quản trị viên được phép xem các tương tác này, nội dung liên hệ phù hợp nội quy nhóm và tôi sẽ tự bấm gửi từng người trong Zalo chính thức.</label>
+<div class="row"><button class="green" id="createManualQueueBtn">Tạo hàng đợi thao tác nhanh thủ công</button><a href="https://chat.zalo.me/" target="_blank" rel="noopener noreferrer">Mở Zalo Web chính thức</a></div>
+<label>Nhập file nhật ký tương tác (.txt/.csv)</label><input id="interactionFile" type="file" accept=".txt,.csv">
+<label><input type="checkbox" id="includeContacted" style="width:auto"> Đưa cả người đã xử lý trước đây vào hàng đợi</label>
+<div class="row"><button class="secondary" id="exportBackupBtn">Xuất sao lưu dữ liệu</button><label style="display:inline">Nhập sao lưu <input id="importBackupFile" type="file" accept=".json" style="width:auto"></label></div>
+<label>Nhập danh sách được phép dùng (mỗi dòng: Tên,SĐT,Vai trò,Đồng ý)</label><textarea id="memberImport" placeholder="An Nguyễn,0901234567,Thành viên,co"></textarea>
+<div class="row" style="margin-top:10px"><button class="secondary" id="importMembersBtn">Nhập danh sách</button><button class="secondary" id="selectMembersBtn">Chọn tất cả người đồng ý</button><button class="secondary" id="exportMembersBtn">Tải danh sách Excel (CSV)</button></div>
+<div id="memberList"></div>
+</div></div>
+<div class="row" style="margin-top:14px"><button class="green" id="createReachBtn">Lưu chiến dịch mô phỏng</button><span id="reachSummary" class="muted small"></span></div>
+<h3>Danh sách chiến dịch</h3><div id="reachCampaigns"></div><div id="reachFocus"></div><div id="reachTasks"></div></div>
+</section>
+</main>
+<script>
+let contacts=[], tasks=[], inbox=[], queuePaused=false;
+const STORE_KEY='zaloweb-mvp-v03';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CHANNELS = {
+  personal_manual: {
+    label: 'Tài khoản cá nhân — thủ công',
+    senderIdentity: 'Tài khoản cá nhân của chủ sở hữu',
+    canReceiveRealtime: false,
+    canSendAutomated: false,
+    manualOnly: true,
+    reason: 'Chỉ thao tác trong Zalo Web chính thức; hệ thống tạo việc và ghi nhận xác nhận của người vận hành.',
+  },
+  oa: {
+    label: 'Zalo OA — OpenAPI',
+    senderIdentity: 'Official Account',
+    canReceiveRealtime: true,
+    canSendAutomated: true,
+    manualOnly: false,
+    reason: 'Cần OA ủy quyền AppID, đúng cửa sổ tương tác và quota.',
+  },
+  zbs_phone: {
+    label: 'ZBS Template — qua SĐT',
+    senderIdentity: 'Official Account',
+    canReceiveRealtime: false,
+    canSendAutomated: true,
+    manualOnly: false,
+    reason: 'Chỉ gửi template đã kiểm duyệt, đúng mục đích và quota.',
+  },
+  zalo_bot: {
+    label: 'Zalo Bot — beta',
+    senderIdentity: 'Bot riêng',
+    canReceiveRealtime: true,
+    canSendAutomated: true,
+    manualOnly: false,
+    reason: 'Định danh bot riêng, giới hạn beta.',
+  },
+};
+
+function normalizePhone(raw) {
+  const digits = String(raw ?? '').replace(/[^\d+]/g, '');
+  let national = digits;
+  if (national.startsWith('+84')) national = '0' + national.slice(3);
+  else if (national.startsWith('84') && national.length === 11) national = '0' + national.slice(2);
+  const valid = /^0(3|5|7|8|9)\d{8}$/.test(national);
+  return { input: String(raw ?? ''), national, e164: valid ? '+84' + national.slice(1) : null, valid };
+}
+
+function parseContacts(text) {
+  const lines = String(text ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  const rows = [];
+  const seen = new Set();
+  lines.forEach((line, index) => {
+    const cells = line.split(/[,;\t]/).map((s) => s.trim());
+    const [name = '', phone = '', tag = '', consentRaw = ''] = cells;
+    if (index === 0 && /phone|sdt|số/i.test(line) && !/\d{9,}/.test(phone)) return;
+    const normalized = normalizePhone(phone);
+    const consent = /^(1|yes|y|true|đồng ý|dong y)$/i.test(consentRaw);
+    const duplicate = normalized.valid && seen.has(normalized.e164);
+    if (normalized.valid) seen.add(normalized.e164);
+    rows.push({
+      id: `ct_${index + 1}`,
+      name: name || 'Chưa đặt tên',
+      phone: normalized.national,
+      e164: normalized.e164,
+      validPhone: normalized.valid,
+      tag,
+      consent,
+      duplicate,
+      status: !normalized.valid ? 'invalid_phone' : duplicate ? 'duplicate' : !consent ? 'no_consent' : 'ready',
+    });
+  });
+  return rows;
+}
+
+function renderTemplate(template, contact) {
+  const values = {
+    ten: contact.name || '',
+    name: contact.name || '',
+    sdt: contact.phone || '',
+    phone: contact.phone || '',
+    tag: contact.tag || '',
+  };
+  const missing = [];
+  const text = String(template ?? '').replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, key) => {
+    const value = values[key.toLowerCase()];
+    if (value === undefined || value === '') { missing.push(key); return `{{${key}}}`; }
+    return value;
+  });
+  return { text, missing: [...new Set(missing)], ok: missing.length === 0 };
+}
+
+function planCampaign({ contacts = [], template = '', channel = 'personal_manual', accountLabel = 'Tài khoản chính', campaignName = 'Chiến dịch mô phỏng', intervalSeconds = 30, dailyLimit = 100, startAt = null, suppressionPhones = [] } = {}) {
+  const capability = CHANNELS[channel];
+  if (!capability) throw new Error(`Kênh không hỗ trợ: ${channel}`);
+  const suppressed = new Set(suppressionPhones.map((phone) => normalizePhone(phone).e164).filter(Boolean));
+  const eligible = contacts.filter((c) => c.status === 'ready' && !suppressed.has(c.e164));
+  const limited = eligible.slice(0, Math.max(0, dailyLimit));
+  const tasks = limited.map((contact, i) => {
+    const rendered = renderTemplate(template, contact);
+    return {
+      id: `task_${i + 1}`,
+      campaignName,
+      channel,
+      accountLabel,
+      contactId: contact.id,
+      recipientName: contact.name,
+      recipientPhone: contact.phone,
+      message: rendered.text,
+      missingVariables: rendered.missing,
+      mode: capability.manualOnly ? 'manual' : 'simulated_api',
+      status: rendered.ok ? (capability.manualOnly ? 'waiting_operator' : 'queued_simulation') : 'blocked_missing_variable',
+      offsetSeconds: i * Math.max(0, intervalSeconds),
+      scheduledAt: startAt ? new Date(new Date(startAt).getTime() + i * Math.max(0, intervalSeconds) * 1000).toISOString() : null,
+      verification: capability.manualOnly ? 'operator_self_reported' : 'simulated',
+    };
+  });
+  const skipped = contacts.filter((c) => c.status !== 'ready' || suppressed.has(c.e164)).map((c) => ({ contactId: c.id, reason: suppressed.has(c.e164) ? 'suppressed' : c.status }));
+  const overLimit = eligible.slice(Math.max(0, dailyLimit)).map((c) => ({ contactId: c.id, reason: 'over_daily_limit' }));
+  return {
+    capability,
+    summary: {
+      input: contacts.length,
+      ready: eligible.length,
+      planned: tasks.length,
+      blocked: tasks.filter((t) => t.status.startsWith('blocked')).length,
+      skipped: skipped.length + overLimit.length,
+    },
+    tasks,
+    skipped: [...skipped, ...overLimit],
+  };
+}
+
+function simulateSend(task, scenario = 'success') {
+  if (task.mode === 'manual') {
+    return { ...task, status: 'waiting_operator', note: 'Việc cá nhân không tự gửi; người vận hành mở Zalo Web chính thức và xác nhận sau khi làm.' };
+  }
+  const outcomes = {
+    success: { status: 'accepted_simulation', note: 'Mô phỏng: nhà cung cấp đã tiếp nhận.' },
+    quota: { status: 'failed_simulation', note: 'Mô phỏng: hết quota.' },
+    permission: { status: 'failed_simulation', note: 'Mô phỏng: chưa đủ quyền.' },
+    timeout: { status: 'unknown_simulation', note: 'Mô phỏng: mất phản hồi, phải đối soát trước khi thử lại.' },
+  };
+  const outcome = outcomes[scenario] || outcomes.success;
+  return { ...task, ...outcome, simulatedAt: new Date().toISOString() };
+}
+
+function summarizeTasks(tasks = []) {
+  const counts = {};
+  for (const task of tasks) counts[task.status] = (counts[task.status] || 0) + 1;
+  return { total: tasks.length, counts };
+}
+
+function filterContacts(contacts = [], { query = '', tag = '', status = '' } = {}) {
+  const q = String(query).trim().toLowerCase();
+  return contacts.filter((c) =>
+    (!q || `${c.name} ${c.phone} ${c.tag}`.toLowerCase().includes(q)) &&
+    (!tag || c.tag === tag) &&
+    (!status || c.status === status));
+}
+
+function toCsv(rows = []) {
+  const escapeCell = (value) => {
+    let text = String(value ?? '');
+    if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+    return /[",\n\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  };
+  return '\uFEFF' + rows.map((row) => row.map(escapeCell).join(',')).join('\r\n');
+}
+
+async function api(path,body){if(path==='/api/capabilities')return{channels:CHANNELS};if(path==='/api/contacts/preview')return{contacts:parseContacts(body.text||'')};if(path==='/api/campaigns/plan')return planCampaign(body);if(path==='/api/mock/send')return{task:simulateSend(body.task,body.scenario||'success')};throw new Error('Đường dẫn mô phỏng không hỗ trợ: '+path)}
+
+const STATUS_LABEL={ready:'Sẵn sàng',duplicate:'Trùng số',no_consent:'Chưa đồng ý',invalid_phone:'SĐT không hợp lệ',waiting_operator:'Chờ thao tác thủ công',operator_confirmed:'Đã tự xác nhận',queued_simulation:'Chờ mô phỏng',accepted_simulation:'Mô phỏng đã nhận',unknown_simulation:'Chưa rõ — cần đối soát',blocked_quota_simulation:'Mô phỏng hết hạn mức',blocked_missing_variable:'Thiếu biến mẫu tin',failed_simulation:'Mô phỏng thất bại',cancelled:'Đã hủy'};
+function pill(status){const cls=status==='ready'||status.includes('accepted')||status==='operator_confirmed'?'ok':status.includes('blocked')||status.includes('failed')||status==='invalid_phone'?'bad':'warn';return `<span class="pill ${cls}">${esc(STATUS_LABEL[status]||status)}</span>`}
+function refreshStats(){$('statReady').textContent=contacts.filter(c=>c.status==='ready').length;$('statTasks').textContent=tasks.length;$('statDone').textContent=tasks.filter(t=>['operator_confirmed','accepted_simulation'].includes(t.status)).length;
+const labels={personal_manual:'Cá nhân',oa:'OA',zbs_phone:'ZBS',zalo_bot:'Bot'};$('statChannel').textContent=labels[$('channel').value];
+$('channelReason').textContent=$('channel').value==='personal_manual'?'Việc thủ công, mở tab chính thức':'Tự động mô phỏng, cần quyền thật khi triển khai';
+renderReport();}
+function visibleContacts(){const q=($('contactSearch')?.value||'').trim().toLowerCase(),st=$('contactStatus')?.value||'';return contacts.filter(c=>(!q||`${c.name} ${c.phone} ${c.tag}`.toLowerCase().includes(q))&&(!st||c.status===st))}
+function renderContacts(){const vis=visibleContacts(),shown=vis.slice(0,200);
+$('contactSummary').textContent=`${contacts.length} dòng · ${contacts.filter(c=>c.status==='ready').length} sẵn sàng · đang hiện ${shown.length}/${vis.length}`;
+$('contactTable').innerHTML=contacts.length?`<table><thead><tr><th>Tên</th><th>SĐT</th><th>Tag</th><th>Trạng thái</th></tr></thead><tbody>${shown.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.tag)}</td><td>${pill(c.status)}</td></tr>`).join('')}</tbody></table>${vis.length>shown.length?`<p class="small muted">Chỉ vẽ ${shown.length} dòng đầu để giữ trang nhẹ; dùng tìm kiếm/trạng thái để thu hẹp.</p>`:''}`:'';refreshStats();saveState()}
+function renderTasks(){$('tasks').innerHTML=tasks.length?tasks.map((t,i)=>`<div class="task"><div class="row" style="justify-content:space-between"><b>${esc(t.recipientName)} · ${esc(t.recipientPhone)}</b>${pill(t.status)}</div>
+<p>${esc(t.message)}</p><p class="small muted">${esc(t.campaignName||'')} · Kênh: ${esc(t.channel)} · Tài khoản: ${esc(t.accountLabel)} · Lệch lịch: ${t.offsetSeconds}s${t.scheduledAt?' · Hẹn: '+esc(new Date(t.scheduledAt).toLocaleString('vi-VN')):''} · Xác minh: ${esc(t.verification)}${t.note?' · '+esc(t.note):''}</p>
+<div class="row">${queuePaused?'<span class="pill warn">Hàng đợi đang tạm dừng</span>':t.mode==='manual'?(t.status==='waiting_operator'?`<button class="secondary" data-copy="${i}">Sao chép tin</button><button data-confirm="${i}">Tôi đã làm trong Zalo chính thức</button>`:''):(t.status==='queued_simulation'?`<button data-sim="${i}">Chạy mô phỏng gửi</button><button class="secondary" data-timeout="${i}">Mô phỏng timeout</button>`:'')}</div></div>`).join(''):'<p class="muted">Chưa có việc.</p>';
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const t=tasks[+b.dataset.copy];try{await navigator.clipboard.writeText(t.message);b.textContent='Đã sao chép'}catch{const ta=document.createElement('textarea');ta.value=t.message;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();b.textContent='Đã sao chép'}});
+document.querySelectorAll('[data-confirm]').forEach(b=>b.onclick=()=>{tasks[+b.dataset.confirm].status='operator_confirmed';tasks[+b.dataset.confirm].note='Người vận hành tự xác nhận';renderTasks();refreshStats()});
+document.querySelectorAll('[data-sim]').forEach(b=>b.onclick=async()=>{const d=await api('/api/mock/send',{task:tasks[+b.dataset.sim],scenario:'success'});tasks[+b.dataset.sim]=d.task;renderTasks();refreshStats()});
+document.querySelectorAll('[data-timeout]').forEach(b=>b.onclick=async()=>{const d=await api('/api/mock/send',{task:tasks[+b.dataset.timeout],scenario:'timeout'});tasks[+b.dataset.timeout]=d.task;renderTasks();refreshStats()});$('queueState').textContent=queuePaused?'Hàng đợi đang tạm dừng — bấm Tiếp tục để thao tác.':'';$('pauseBtn').textContent=queuePaused?'Tiếp tục':'Tạm dừng';saveState()}
+function renderReport(){if(!tasks.length&&!contacts.length)return;const counts={};tasks.forEach(t=>counts[t.status]=(counts[t.status]||0)+1);
+$('report').innerHTML=`<table><thead><tr><th>Hạng mục</th><th>Số lượng</th></tr></thead><tbody>
+<tr><td>Liên hệ đầu vào</td><td>${contacts.length}</td></tr><tr><td>Liên hệ sẵn sàng</td><td>${contacts.filter(c=>c.status==='ready').length}</td></tr>
+<tr><td>Việc đã lập</td><td>${tasks.length}</td></tr>${Object.entries(counts).map(([k,v])=>`<tr><td>${esc(STATUS_LABEL[k]||k)}</td><td>${v}</td></tr>`).join('')}</tbody></table>
+<p class="small muted">Báo cáo phân biệt việc thủ công tự xác nhận với kết quả API mô phỏng; không cộng gộp thành “đã giao”.</p>`}
+$('previewBtn').onclick=async()=>{const d=await api('/api/contacts/preview',{text:$('contactsText').value});contacts=d.contacts;renderContacts()};
+$('planBtn').onclick=async()=>{if(!contacts.length)await $('previewBtn').onclick();const d=await api('/api/campaigns/plan',{contacts,template:$('template').value,channel:$('channel').value,accountLabel:$('accountLabel').value,campaignName:$('campaignName').value,intervalSeconds:+$('interval').value,dailyLimit:+$('dailyLimit').value,startAt:$('startAt').value?new Date($('startAt').value).toISOString():null,suppressionPhones:$('suppression').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)});tasks=d.tasks;renderTasks();refreshStats();alert(`Đã lập ${d.summary.planned} việc, bỏ qua ${d.summary.skipped}, chặn ${d.summary.blocked}.`)};
+$('channel').onchange=refreshStats;
+$('tabs').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b===e.target));['campaign','groupreach','accounts','tags','proxy','schedule','templates','inbox','api','bot','report'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==e.target.dataset.tab))});
+function renderInbox(){$('inbox').innerHTML=inbox.length?inbox.map(m=>`<div class="task"><b>${esc(m.from)}</b> ${pill(m.type)}<p>${esc(m.text)}</p><p class="small muted">${esc(m.at)} · ${esc(m.verification)}</p></div>`).join(''):'<p class="muted">Chưa có tin mô phỏng.</p>'}
+$('fakeIncoming').onclick=()=>{inbox.push({from:'Khách giả lập',type:'user_send_text',text:'Xin chào, tôi cần tư vấn.',at:new Date().toLocaleString('vi-VN'),verification:'simulated_webhook'});renderInbox();saveState()};
+$('fakeReply').onclick=()=>{inbox.push({from:'OA mô phỏng',type:'oa_send_text',text:'Chào bạn, chúng tôi đã nhận yêu cầu và sẽ hỗ trợ ngay.',at:new Date().toLocaleString('vi-VN'),verification:'simulated_api'});renderInbox();saveState()};
+
+function download(name,content){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+function downloadCsv(name,rows){const csv=typeof toCsv==='function'?toCsv(rows):'\uFEFF'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+function saveState(){try{localStorage.setItem(STORE_KEY,JSON.stringify({contacts,tasks,inbox,queuePaused,tagItems,proxyItems,scheduleItems,templateItems,form:{contactsText:$('contactsText').value,channel:$('channel').value,campaignName:$('campaignName').value,accountLabel:$('accountLabel').value,template:$('template').value,interval:$('interval').value,dailyLimit:$('dailyLimit').value,suppression:$('suppression').value,campaignType:$('campaignType').value}}))}catch{}}
+function restoreState(){try{const d=JSON.parse(localStorage.getItem(STORE_KEY)||'null');if(!d)return false;contacts=d.contacts||[];tasks=d.tasks||[];inbox=d.inbox||[];queuePaused=!!d.queuePaused;tagItems=d.tagItems||[];proxyItems=d.proxyItems||[];scheduleItems=d.scheduleItems||[];templateItems=d.templateItems||[];Object.entries(d.form||{}).forEach(([k,v])=>{if($(k))$(k).value=v});return true}catch{return false}}
+function renderTemplatePreview(){const c=contacts.find(x=>x.status==='ready')||{name:'An Nguyễn',phone:'0901234567',tag:'Khách cũ'};let missing=[];const text=$('template').value.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g,(_,k)=>{const v={ten:c.name,name:c.name,sdt:c.phone,phone:c.phone,tag:c.tag}[k.toLowerCase()];if(v===undefined||v===''){missing.push(k);return '{{'+k+'}}'}return v});$('templatePreview').textContent='Xem trước: '+text+(missing.length?' · Thiếu biến: '+[...new Set(missing)].join(', '):'')}
+$('contactSearch').oninput=renderContacts;$('contactStatus').onchange=renderContacts;$('template').oninput=()=>{renderTemplatePreview();saveState()};
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('contactsText').value=await f.text();await $('previewBtn').onclick();renderTemplatePreview()};
+$('exportContactsBtn').onclick=()=>downloadCsv('lien-he.csv',[['Tên','SĐT','Tag','Đồng ý','Trạng thái'],...contacts.map(c=>[c.name,c.phone,c.tag,c.consent?'yes':'no',STATUS_LABEL[c.status]||c.status])]);
+$('exportTasksBtn').onclick=()=>downloadCsv('hang-doi-viec.csv',[['Chiến dịch','Kênh','Tài khoản','Người nhận','SĐT','Nội dung','Trạng thái','Hẹn giờ','Xác minh'],...tasks.map(t=>[t.campaignName||'',t.channel,t.accountLabel,t.recipientName,t.recipientPhone,t.message,STATUS_LABEL[t.status]||t.status,t.scheduledAt||'',t.verification])]);
+$('pauseBtn').onclick=()=>{queuePaused=!queuePaused;renderTasks();refreshStats()};
+$('cancelBtn').onclick=()=>{let n=0;tasks.forEach(t=>{if(['waiting_operator','queued_simulation'].includes(t.status)){t.status='cancelled';t.note='Người vận hành hủy';n++}});renderTasks();refreshStats();alert('Đã hủy '+n+' việc còn chờ.')};
+$('clearBtn').onclick=()=>{try{localStorage.removeItem(STORE_KEY)}catch{}contacts=[];tasks=[];inbox=[];queuePaused=false;renderContacts();renderTasks();const restored=restoreState();renderContacts();renderTasks();renderInbox();renderModules();renderTemplatePreview();refreshStats();if(restored)$('queueState').textContent='Đã khôi phục dữ liệu đã lưu trong trình duyệt này.';alert('Đã xóa dữ liệu đã lưu trong trình duyệt này.')};
+
+let tagItems=[],proxyItems=[],scheduleItems=[],templateItems=[];
+function renderModules(){
+ if($('tagList'))$('tagList').innerHTML=tagItems.length?`<table><thead><tr><th>STT</th><th>Tên Tag</th><th>Mô tả</th><th>Thao tác</th></tr></thead><tbody>${tagItems.map((t,i)=>`<tr><td>${i+1}</td><td><span class="pill" style="background:${esc(t.color)}22;color:${esc(t.color)}">${esc(t.name)}</span></td><td>${esc(t.desc)}</td><td><button class="secondary" data-del-tag="${i}">Xóa</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Chưa có Tag.</p>';
+ $('proxyList').innerHTML=proxyItems.length?`<table><thead><tr><th>Proxy</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${proxyItems.map((t,i)=>`<tr><td>${esc(t)}</td><td><span class="pill warn">Đã lưu cấu hình</span></td><td><button class="secondary" data-del-proxy="${i}">Xóa</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Chưa có proxy mô phỏng.</p>';
+ $('scheduleList').innerHTML=scheduleItems.length?`<table><thead><tr><th>Chiến dịch</th><th>Lặp lại</th><th>Chu kỳ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${scheduleItems.map((t,i)=>`<tr><td>${esc(t.name)}</td><td>${esc(t.repeat)}</td><td>Mỗi ${t.every}</td><td><span class="pill warn">Mô phỏng</span></td><td><button class="secondary" data-del-schedule="${i}">Xóa</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Chưa có lịch trình.</p>';
+ $('templateList').innerHTML=templateItems.length?templateItems.map((t,i)=>`<div class="task"><b>${esc(t.name)}</b><p>${esc(t.body)}</p><div class="row"><button class="secondary" data-use-template="${i}">Dùng mẫu này</button><button class="secondary" data-del-template="${i}">Xóa</button></div></div>`).join(''):'<p class="muted">Chưa có mẫu tin.</p>';
+ document.querySelectorAll('[data-del-tag]').forEach(b=>b.onclick=()=>{tagItems.splice(+b.dataset.delTag,1);renderModules();saveState()});
+ document.querySelectorAll('[data-del-proxy]').forEach(b=>b.onclick=()=>{proxyItems.splice(+b.dataset.delProxy,1);renderModules();saveState()});
+ document.querySelectorAll('[data-del-schedule]').forEach(b=>b.onclick=()=>{scheduleItems.splice(+b.dataset.delSchedule,1);renderModules();saveState()});
+ document.querySelectorAll('[data-del-template]').forEach(b=>b.onclick=()=>{templateItems.splice(+b.dataset.delTemplate,1);renderModules();saveState()});
+ document.querySelectorAll('[data-use-template]').forEach(b=>b.onclick=()=>{$('template').value=templateItems[+b.dataset.useTemplate].body.replaceAll('{name}','{{ten}}').replaceAll('{full_name}','{{ten}}');renderTemplatePreview();document.querySelector('[data-tab="campaign"]').click()});
+}
+if($('addTagBtn'))$('addTagBtn').onclick=()=>{if(!$('tagName').value.trim())return alert('Nhập tên Tag.');tagItems.push({name:$('tagName').value.trim(),color:$('tagColor').value,desc:$('tagDesc').value.trim()});$('tagName').value='';$('tagDesc').value='';renderModules();saveState()};
+function proxyLabel(){const host=$('proxyHost').value.trim(),port=$('proxyPort').value.trim(),user=$('proxyUsername').value.trim();const assigned=$('proxyAssignAll').checked?'6 nick (01–06)':$('proxyAccount').value;return `${$('proxyProtocol').value}://${user?user+'@':''}${host}:${port} → ${assigned} · tối đa ${Math.min(6,Math.max(1,+$('proxyCapacity').value||6))} nick/proxy`}
+$('checkProxyBtn').onclick=()=>{const host=$('proxyHost').value.trim(),port=+$('proxyPort').value;const ok=/^[A-Za-z0-9.-]+$/.test(host)&&port>=1&&port<=65535;$('proxyCheckResult').textContent=ok?'Định dạng hợp lệ. Chưa kiểm tra kết nối thật từ trình duyệt.':'Host hoặc port chưa hợp lệ.'};
+$('addProxyBtn').onclick=()=>{const host=$('proxyHost').value.trim(),port=+$('proxyPort').value;if(!/^[A-Za-z0-9.-]+$/.test(host)||port<1||port>65535)return alert('Nhập host và port hợp lệ.');proxyItems.push(proxyLabel());$('proxyPassword').value='';renderModules();saveState();$('proxyCheckResult').textContent='Đã thêm proxy. Mật khẩu không được lưu.'};
+$('addProxyBulkBtn').onclick=()=>{let added=0;for(const line of $('proxyBulk').value.split(/\n+/).map(x=>x.trim()).filter(Boolean)){const parts=line.split(':');if(parts.length>=2&&/^[A-Za-z0-9.-]+$/.test(parts[0])&&+parts[1]>=1&&+parts[1]<=65535){proxyItems.push(`HTTP://${parts[2]?parts[2]+'@':''}${parts[0]}:${parts[1]} → ${$('proxyAssignAll').checked?'6 nick (01–06)':$('proxyAccount').value} · tối đa 6 nick/proxy`);added++}}renderModules();saveState();$('proxyCheckResult').textContent=`Đã thêm ${added} proxy. Mật khẩu trong danh sách nhập không được lưu.`};
+document.querySelectorAll('.login-done-btn').forEach((b,i)=>b.onclick=()=>{document.querySelectorAll('.login-status')[i].textContent='Đã xác nhận đăng nhập trong Zalo Web chính thức';try{localStorage.setItem('zaloweb-login-status-'+i,'done')}catch(e){}});
+document.querySelectorAll('.login-status').forEach((el,i)=>{try{if(localStorage.getItem('zaloweb-login-status-'+i)==='done')el.textContent='Đã xác nhận đăng nhập trong Zalo Web chính thức'}catch(e){}});
+document.querySelectorAll('.login-account-name').forEach((input,i)=>input.oninput=()=>{const a=document.querySelectorAll('.account-name')[i],c=document.querySelectorAll('.reach-account')[i];if(a)a.value=input.value;if(c)c.value=input.value;const opt=$('proxyAccount').options[i];if(opt)opt.text=input.value});
+$('addScheduleBtn').onclick=()=>{if(!$('scheduleName').value.trim())return alert('Nhập tên chiến dịch.');scheduleItems.push({name:$('scheduleName').value.trim(),repeat:$('scheduleRepeat').value,every:+$('scheduleEvery').value||1});renderModules();saveState()};
+$('addTemplateBtn').onclick=()=>{if(!$('templateName').value.trim()||!$('templateBody').value.trim())return alert('Nhập tên và nội dung mẫu.');templateItems.push({name:$('templateName').value.trim(),body:$('templateBody').value.trim()});renderModules();saveState()};
+
+let groupMembers=[],reachTasks=[],reachCampaigns=[],contactHistory=[];
+const FAKE_MEMBERS=[{name:'An Nguyễn',phone:'0901234567',role:'Thành viên',visible:true,consent:true},{name:'Bình Trần',phone:'0912345678',role:'Thành viên',visible:true,consent:true},{name:'Chi Lê',phone:'0987654321',role:'Thành viên',visible:true,consent:false},{name:'Dung Phạm',phone:'0935555010',role:'Phó nhóm',visible:true,consent:true}];
+function renderMembers(){$('memberList').innerHTML=groupMembers.length?`<table><thead><tr><th></th><th>Hình ảnh</th><th>Tên tài khoản</th><th>Vai trò</th><th>Đồng ý</th></tr></thead><tbody>${groupMembers.map((m,i)=>`<tr><td><input type="checkbox" data-member="${i}" ${m.selected?'checked':''} style="width:auto"></td><td>◉</td><td>${esc(m.name)}<div class="small muted">${esc(m.phone)}</div></td><td>${esc(m.role)}${m.interactions?`<div class="small muted">${m.interactions} lần tương tác</div>`:''}</td><td>${m.consent?'<span class="pill ok">Có</span>':'<span class="pill warn">Chưa</span>'}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">Trống — chưa tải thành viên.</p>';
+document.querySelectorAll('[data-member]').forEach(c=>c.onchange=()=>groupMembers[+c.dataset.member].selected=c.checked)}
+
+function renderReachFocus(){
+ const i=reachTasks.findIndex(t=>t.status==='waiting_operator');
+ if(i<0){$('reachFocus').innerHTML=reachTasks.length?'<div class="card"><b>Đã xử lý xong hàng đợi.</b></div>':'';return}
+ const t=reachTasks[i];
+ $('reachFocus').innerHTML=`<div class="card" style="border:2px solid #f59e0b"><h3>Người tiếp theo: ${esc(t.name)}</h3><p>${esc(t.message)}</p><p class="small muted">${esc(t.actionLabel)} · Nick: ${esc(t.account||'')} · Còn ${reachTasks.filter(x=>x.status==='waiting_operator').length} người</p><div class="row"><button id="focusCopyBtn">1. Sao chép nội dung</button><a href="https://chat.zalo.me/" target="_blank" rel="noopener noreferrer">2. Mở Zalo chính thức</a><button class="green" id="focusDoneBtn">3. Đã nhắn / kết bạn / mời</button><button class="secondary" id="focusSkipBtn">Bỏ qua</button></div></div>`;
+ $('focusCopyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(t.message);$('focusCopyBtn').textContent='Đã sao chép'}catch(e){prompt('Sao chép nội dung:',t.message)}};
+ $('focusDoneBtn').onclick=()=>{t.status='done';if(!contactHistory.includes(t.name.toLowerCase()))contactHistory.push(t.name.toLowerCase());renderReach()};
+ $('focusSkipBtn').onclick=()=>{t.status='skipped';renderReach()};
+}
+function renderReach(){$('reachTasks').innerHTML=reachTasks.length?reachTasks.map((t,i)=>`<div class="task"><b>${i+1}. ${esc(t.name)}</b> ${pill(t.status)}<p>${esc(t.message)}</p><p class="small muted">${esc(t.actionLabel)} · Nick thực thi: ${esc(t.account||'')} · Lệch lịch ${t.offsetSeconds}s · ${esc(t.verification)}</p><div class="row"><button class="secondary" data-copy-reach="${i}">Sao chép nội dung</button><button class="secondary" data-done-reach="${i}">Đã tự gửi / kết bạn</button><button class="secondary" data-skip-reach="${i}">Bỏ qua</button></div></div>`).join(''):'';
+const done=reachTasks.filter(t=>t.status==='done').length,skipped=reachTasks.filter(t=>t.status==='skipped').length;
+$('reachSummary').textContent=reachTasks.length?`Hàng đợi thủ công: ${reachTasks.length} người · đã xử lý ${done} · bỏ qua ${skipped} · còn ${reachTasks.length-done-skipped}`:'';
+document.querySelectorAll('[data-copy-reach]').forEach(b=>b.onclick=async()=>{const t=reachTasks[+b.dataset.copyReach];try{await navigator.clipboard.writeText(t.message);b.textContent='Đã sao chép'}catch(e){prompt('Sao chép nội dung:',t.message)}});
+document.querySelectorAll('[data-done-reach]').forEach(b=>b.onclick=()=>{const t=reachTasks[+b.dataset.doneReach];t.status='done';if(!contactHistory.includes(t.name.toLowerCase()))contactHistory.push(t.name.toLowerCase());renderReach()});
+document.querySelectorAll('[data-skip-reach]').forEach(b=>b.onclick=()=>{reachTasks[+b.dataset.skipReach].status='skipped';renderReach()});renderReachFocus();if(window.__reachReady)saveReachState()}
+const loadFakeMembers=()=>{groupMembers=FAKE_MEMBERS.map(m=>({...m,selected:m.consent}));renderMembers()};
+$('loadMembersBtn').onclick=loadFakeMembers;
+$('loadLinkBtn').onclick=()=>{if(!$('groupLinks').value.trim())return alert('Nhập link nhóm bạn được phép xem thành viên, mỗi link 1 dòng.');loadFakeMembers();$('reachSummary').textContent='Mô phỏng: đã nạp thành viên mẫu hiển thị, không truy cập link thật và không bóc thành viên ẩn.'};
+document.querySelectorAll('[name=loadMode]').forEach(r=>r.onchange=()=>{const link=document.querySelector('[name=loadMode]:checked').value==='link';$('loadByGroup').classList.toggle('hidden',link);$('loadByLink').classList.toggle('hidden',!link)});
+
+$('scanInteractionsBtn').onclick=()=>{
+ const lines=$('interactionLog').value.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+ const keywords=$('interactionKeywords').value.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+ const min=Math.max(1,+$('interactionMin').value||1);
+ const map=new Map();
+ for(const line of lines){
+  const m=line.match(/^([^|:]{1,80})\s*(?:\||:)\s*(.*)$/);
+  if(!m) continue;
+  const name=m[1].trim(), body=m[2].trim();
+  if(!name || /^(hệ thống|system|zalo)$/i.test(name)) continue;
+  const key=name.toLowerCase();
+  const old=map.get(key)||{name,phone:'',role:'Đã tương tác',visible:true,consent:false,selected:false,interactions:0,keywordHits:0,lastMessage:''};
+  old.interactions++;
+  if(!keywords.length || keywords.some(k=>body.toLowerCase().includes(k))) old.keywordHits++;
+  old.lastMessage=body;
+  map.set(key,old);
+ }
+ groupMembers=[...map.values()].filter(m=>m.interactions>=min && (!keywords.length || m.keywordHits>0))
+  .sort((a,b)=>b.interactions-a.interactions || a.name.localeCompare(b.name,'vi'));
+ renderMembers();
+ $('interactionSummary').textContent=`Đã rà ${lines.length} dòng, lọc được ${groupMembers.length} người đã tương tác, trong đó ${groupMembers.filter(m=>contactHistory.includes(m.name.toLowerCase())).length} người đã xử lý trước đây và sẽ bị loại khỏi hàng đợi nếu không tích đưa lại.`;
+};
+
+$('createManualQueueBtn').onclick=()=>{
+ if(!$('manualContextConfirm').checked)return alert('Cần xác nhận quyền xem tương tác và tự bấm gửi từng người trong Zalo chính thức.');
+ if(!groupMembers.length)return alert('Hãy rà soát tương tác trước.');
+ const accounts=[...document.querySelectorAll('.reach-account:checked')].map(x=>x.value);
+ if(!accounts.length)return alert('Chọn ít nhất một nick tham gia.');
+ const labels={friend:'Kết bạn thủ công',message:'Nhắn tin thủ công',invite:'Mời nhóm thủ công'};
+ const action=$('reachAction').value;
+ const batch=Math.max(1,+$('reachBatch').value||10),rest=Math.max(30,+$('reachRest').value||30);
+ const limit=Math.max(1,+$('reachLimit').value||50);
+ const pool=$('includeContacted').checked?groupMembers:groupMembers.filter(m=>!contactHistory.includes(m.name.toLowerCase()));reachTasks=pool.slice(0,limit).map((m,i)=>({name:m.name,actionLabel:labels[action],status:'waiting_operator',verification:'operator_self_reported',offsetSeconds:Math.floor(i/batch)*rest,account:accounts[i%accounts.length],message:$('reachTemplate').value.replaceAll('{{ten}}',m.name).replaceAll('{name}',m.name).replaceAll('{full_name}',m.name).replaceAll('{{link}}',$('inviteLink').value)}));
+ reachCampaigns.unshift({name:$('reachName').value.trim()||'Hàng đợi tương tác công khai',actionLabel:labels[action],total:reachTasks.length,success:0,failed:0,status:'Chờ thao tác thủ công'});
+ renderReach();renderReachCampaigns();
+};
+$('importMembersBtn').onclick=()=>{const rows=$('memberImport').value.split(/\n+/).map(x=>x.trim()).filter(Boolean);groupMembers=rows.map(line=>{const [name='',phone='',role='Thành viên',consent='']=line.split(',').map(x=>x.trim());const ok=/^(co|có|yes|1|true)$/i.test(consent);return{name,phone,role,visible:true,consent:ok,selected:ok}}).filter(m=>m.name);renderMembers();$('reachSummary').textContent=`Đã nhập ${groupMembers.length} người từ danh sách được phép dùng; chỉ người có đồng ý được chọn.`};
+$('exportMembersBtn').onclick=()=>{if(!groupMembers.length)loadFakeMembers();download('thanh-vien-hien-thi.csv',toCsv(groupMembers.filter(m=>m.selected&&m.consent).map(m=>({ten:m.name,vai_tro:m.role,dong_y:'co'}))))};
+$('selectMembersBtn').onclick=()=>{groupMembers.forEach(m=>m.selected=m.consent);renderMembers()};
+function renderReachCampaigns(){$('reachCampaigns').innerHTML=reachCampaigns.length?`<table><thead><tr><th>Tên chiến dịch</th><th>Loại</th><th>Số lượng</th><th>Thành công</th><th>Thất bại</th><th>Trạng thái</th><th>Hành động</th></tr></thead><tbody>${reachCampaigns.map((c,i)=>`<tr><td>${esc(c.name)}</td><td>${esc(c.actionLabel)}</td><td>${c.total}</td><td>${c.success}</td><td>${c.failed}</td><td>${esc(c.status)}</td><td><button class="secondary" data-reach-start="${i}">Bắt đầu mô phỏng</button> <button class="secondary" data-reach-pause="${i}">Tạm dừng</button> <button class="secondary" data-reach-cancel="${i}">Hủy</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Chưa có chiến dịch.</p>';
+document.querySelectorAll('[data-reach-start]').forEach(b=>b.onclick=()=>{const c=reachCampaigns[+b.dataset.reachStart];c.status='Đang thực thi (mô phỏng)';c.success=c.total;c.failed=0;renderReachCampaigns()});
+document.querySelectorAll('[data-reach-pause]').forEach(b=>b.onclick=()=>{reachCampaigns[+b.dataset.reachPause].status='Tạm dừng';renderReachCampaigns()});
+document.querySelectorAll('[data-reach-cancel]').forEach(b=>b.onclick=()=>{reachCampaigns[+b.dataset.reachCancel].status='Huỷ';renderReachCampaigns()})}
+$('createReachBtn').onclick=()=>{if(!groupMembers.length)loadFakeMembers();const accounts=[...document.querySelectorAll('.reach-account:checked')].map(x=>x.value);if(!accounts.length)return alert('Chọn ít nhất một nick tham gia chiến dịch.');const action=$('reachAction').value;const labels={friend:'Kết bạn',message:'Nhắn tin mời nhóm',invite:'Mời vào nhóm'};let selected=groupMembers.filter(m=>m.selected&&m.visible&&m.consent);if($('reachDedupe').value==='1'){const seen=new Set();selected=selected.filter(m=>!seen.has(m.phone)&&seen.add(m.phone))}selected=selected.slice(0,Math.max(0,+$('reachLimit').value));const batch=Math.max(1,+$('reachBatch').value),rest=Math.max(30,+$('reachRest').value);
+reachTasks=selected.map((m,i)=>({name:m.name,actionLabel:labels[action],status:'waiting_operator',verification:'operator_self_reported',offsetSeconds:Math.floor(i/batch)*rest,message:$('reachTemplate').value.replaceAll('{{ten}}',m.name).replaceAll('{name}',m.name).replaceAll('{full_name}',m.name).replaceAll('{{link}}',$('inviteLink').value),account:accounts[i%accounts.length]}));reachCampaigns.unshift({name:$('reachName').value.trim()||'Chiến dịch chưa đặt tên',actionLabel:labels[action],total:reachTasks.length,success:0,failed:0,status:'Chờ xác nhận'});renderReach();renderReachCampaigns();saveState()};
+
+const REACH_STORE_KEY='zaloweb-reach-v2';window.__reachReady=true;
+function saveReachState(){try{localStorage.setItem(REACH_STORE_KEY,JSON.stringify({groupMembers,reachTasks,reachCampaigns,contactHistory,accounts:[...document.querySelectorAll('.account-name')].map(x=>x.value),checked:[...document.querySelectorAll('.reach-account')].map(x=>x.checked),form:{reachName:$('reachName').value,reachAction:$('reachAction').value,reachTemplate:$('reachTemplate').value,inviteLink:$('inviteLink').value,interactionLog:$('interactionLog').value,interactionKeywords:$('interactionKeywords').value}}))}catch(e){}}
+function restoreReachState(){try{const d=JSON.parse(localStorage.getItem(REACH_STORE_KEY)||'null');if(!d)return;groupMembers=d.groupMembers||[];reachTasks=d.reachTasks||[];reachCampaigns=d.reachCampaigns||[];contactHistory=d.contactHistory||[];(d.accounts||[]).forEach((v,i)=>{const n=document.querySelectorAll('.account-name')[i],c=document.querySelectorAll('.reach-account')[i];if(n)n.value=v;if(c)c.value=v});(d.checked||[]).forEach((v,i)=>{const c=document.querySelectorAll('.reach-account')[i];if(c)c.checked=!!v});Object.entries(d.form||{}).forEach(([k,v])=>{if($(k))$(k).value=v});renderMembers();renderReach();renderReachCampaigns()}catch(e){}}
+document.querySelectorAll('.account-name').forEach((input,i)=>input.oninput=()=>{const c=document.querySelectorAll('.reach-account')[i];if(c)c.value=input.value.trim()||('Nick '+(i+1));saveReachState()});
+document.querySelectorAll('.reach-account').forEach(c=>c.onchange=saveReachState);
+$('interactionFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('interactionLog').value=await f.text();saveReachState()};
+$('exportBackupBtn').onclick=()=>download('zaloweb-sao-luu.json',JSON.stringify({groupMembers,reachTasks,reachCampaigns,contactHistory,exportedAt:new Date().toISOString()},null,2));
+$('importBackupFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());groupMembers=d.groupMembers||[];reachTasks=d.reachTasks||[];reachCampaigns=d.reachCampaigns||[];contactHistory=d.contactHistory||[];renderMembers();renderReach();renderReachCampaigns();saveReachState();alert('Đã nhập sao lưu.')}catch(err){alert('File sao lưu không hợp lệ.')}};
+restoreReachState();
+
+const PROXY_PROFILE_KEY='zaloweb-proxy-profiles-v1';
+let proxyProfiles=[];try{proxyProfiles=JSON.parse(localStorage.getItem(PROXY_PROFILE_KEY)||'[]')}catch(e){}
+let selectedProxyId=proxyProfiles[0]?.id||null;
+let openManageAccountId=null;
+function saveProxyProfiles(){try{localStorage.setItem(PROXY_PROFILE_KEY,JSON.stringify(proxyProfiles))}catch(e){}}
+function proxyDisplay(p){return `${p.protocol}://${p.username?p.username+'@':''}${p.host}:${p.port}`}
+function selectedProxy(){return proxyProfiles.find(p=>p.id===selectedProxyId)}
+function renderProxyProfiles(){
+ $('proxyProfileList').innerHTML=proxyProfiles.length?`<table><thead><tr><th>Tên proxy</th><th>Proxy</th><th>Số nick</th><th>Đã đăng nhập</th><th>Thao tác</th></tr></thead><tbody>${proxyProfiles.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(proxyDisplay(p))}</td><td>${p.accounts.length}/6</td><td>${p.accounts.filter(a=>a.logged).length}</td><td><button class="${p.id===selectedProxyId?'':'secondary'}" data-select-proxy="${p.id}">${p.id===selectedProxyId?'Đang chọn':'Chọn proxy'}</button> <button class="secondary" data-delete-proxy="${p.id}">Xóa</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Chưa có proxy. Nhập proxy ở phía trên.</p>';
+ document.querySelectorAll('[data-select-proxy]').forEach(b=>b.onclick=()=>{selectedProxyId=b.dataset.selectProxy;closeLoginFrame();renderProxyProfiles()});
+ document.querySelectorAll('[data-delete-proxy]').forEach(b=>b.onclick=()=>{if(!confirm('Xóa proxy và các dòng nick thuộc proxy này?'))return;proxyProfiles=proxyProfiles.filter(p=>p.id!==b.dataset.deleteProxy);if(selectedProxyId===b.dataset.deleteProxy)selectedProxyId=proxyProfiles[0]?.id||null;saveProxyProfiles();renderProxyProfiles()});
+ renderProxyDetail();renderManageAccounts();
+}
+function renderProxyDetail(){
+ const p=selectedProxy();
+ $('addNickRowBtn').disabled=!p||p.accounts.length>=6;
+ if(!p){$('proxyDetailTitle').textContent='CHỌN MỘT PROXY ĐỂ ĐĂNG NHẬP NICK';$('proxyAccountRows').innerHTML='<p class="muted">Chưa chọn proxy.</p>';$('proxyAccountStatus').textContent='';return}
+ $('proxyDetailTitle').textContent=`ĐĂNG NHẬP NICK TRONG ${p.name.toUpperCase()} — ${proxyDisplay(p)}`;
+ $('proxyAccountStatus').textContent=`${p.accounts.length}/6 nick · ${p.accounts.filter(a=>a.logged).length} đã xác nhận đăng nhập`;
+ $('proxyAccountRows').innerHTML=p.accounts.length?`<table><thead><tr><th>Dòng</th><th>Tên nick Zalo</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${p.accounts.map((a,i)=>`<tr><td>${i+1}</td><td><input value="${esc(a.name)}" data-account-name="${a.id}"></td><td>${a.logged?'<span class="badge">Đã đăng nhập</span>':'Chưa đăng nhập'}</td><td><button data-login-account="${a.id}">Đăng nhập trong app</button> <button class="secondary" data-confirm-account="${a.id}">${a.logged?'Hủy xác nhận':'Đã đăng nhập'}</button> <button class="secondary" data-delete-account="${a.id}">Xóa dòng</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Proxy này chưa có nick. Bấm Thêm dòng nick.</p>';
+ document.querySelectorAll('[data-account-name]').forEach(input=>input.oninput=()=>{const a=p.accounts.find(x=>x.id===input.dataset.accountName);if(a){a.name=input.value;saveProxyProfiles();renderManageAccounts()}});
+ document.querySelectorAll('[data-login-account]').forEach(b=>b.onclick=()=>openLoginFrame(p,p.accounts.find(a=>a.id===b.dataset.loginAccount)));
+ document.querySelectorAll('[data-confirm-account]').forEach(b=>b.onclick=()=>{const a=p.accounts.find(x=>x.id===b.dataset.confirmAccount);a.logged=!a.logged;saveProxyProfiles();renderProxyProfiles()});
+ document.querySelectorAll('[data-delete-account]').forEach(b=>b.onclick=()=>{p.accounts=p.accounts.filter(a=>a.id!==b.dataset.deleteAccount);saveProxyProfiles();renderProxyProfiles()});
+}
+function openLoginFrame(p,a){
+ if(openManageAccountId)return alert('Đang mở một nick ở Quản Lý Zalo. Hãy đóng nick đó trước.');
+ $('loginFrameTitle').textContent=`Đăng nhập ${a.name} — ${p.name}`;
+ $('loginFrame').src='https://chat.zalo.me/';
+ $('loginFrameWrap').classList.remove('hidden');
+ $('loginFrameWrap').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeLoginFrame(){$('loginFrame').removeAttribute('src');$('loginFrameWrap').classList.add('hidden')}
+$('closeLoginFrameBtn').onclick=closeLoginFrame;
+$('reloadLoginFrameBtn').onclick=()=>{$('loginFrame').src='https://chat.zalo.me/?reload='+Date.now()};
+$('addNickRowBtn').onclick=()=>{const p=selectedProxy();if(!p)return;if(p.accounts.length>=6)return alert('Một proxy tối đa 6 nick.');p.accounts.push({id:'acc-'+Date.now()+'-'+Math.random().toString(16).slice(2),name:'Nick '+String(p.accounts.length+1).padStart(2,'0'),logged:false});saveProxyProfiles();renderProxyProfiles()};
+function addProxyProfile(name,protocol,host,port,username){
+ if(!/^[A-Za-z0-9.-]+$/.test(host)||port<1||port>65535)return false;
+ const p={id:'proxy-'+Date.now()+'-'+Math.random().toString(16).slice(2),name:name||('Proxy '+String(proxyProfiles.length+1).padStart(2,'0')),protocol,host,port,username:username||'',accounts:[]};
+ proxyProfiles.push(p);selectedProxyId=p.id;return true;
+}
+$('addProxyProfileBtn').onclick=()=>{
+ if(!addProxyProfile($('newProxyName').value.trim(),$('newProxyProtocol').value,$('newProxyHost').value.trim(),+$('newProxyPort').value,$('newProxyUsername').value.trim()))return alert('Nhập host và port proxy hợp lệ.');
+ $('newProxyPassword').value='';saveProxyProfiles();renderProxyProfiles();
+};
+$('addBulkProxyProfilesBtn').onclick=()=>{
+ let added=0;for(const line of $('bulkProxyProfiles').value.split(/\n+/).map(x=>x.trim()).filter(Boolean)){let host='',port=0,user='';if(line.includes('@')){const at=line.lastIndexOf('@');user=line.slice(0,at).split(':')[0];const hp=line.slice(at+1).split(':');host=hp[0];port=+hp[1]}else{const parts=line.split(':');host=parts[0];port=+parts[1];user=parts[2]||''}if(addProxyProfile('',$('newProxyProtocol').value,host,port,user))added++}
+ saveProxyProfiles();renderProxyProfiles();alert(`Đã thêm ${added} proxy. Password không được lưu.`);
+};
+function renderManageAccounts(){
+ const rows=proxyProfiles.flatMap(p=>p.accounts.filter(a=>a.logged).map(a=>({p,a})));
+ $('manageAccountList').innerHTML=rows.length?`<table><thead><tr><th>Nick Zalo</th><th>Proxy</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${rows.map(({p,a})=>`<tr><td><b>${esc(a.name)}</b></td><td>${esc(p.name)} — ${esc(proxyDisplay(p))}</td><td>${openManageAccountId===a.id?'<span class="badge">Đang mở</span>':'Đã đăng nhập'}</td><td><button data-open-manage="${a.id}" ${openManageAccountId?'disabled':''}>Mở Zalo trong app</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Chưa có nick nào được xác nhận đăng nhập ở mục 1.</p>';
+ document.querySelectorAll('[data-open-manage]').forEach(b=>b.onclick=()=>{
+   if(openManageAccountId)return alert('Chỉ mở một nick tại một thời điểm. Hãy đóng nick hiện tại trước.');
+   const found=rows.find(x=>x.a.id===b.dataset.openManage);openManageAccountId=found.a.id;closeLoginFrame();
+   $('manageFrameTitle').textContent=`ZALO WEB — ${found.a.name} · ${found.p.name}`;
+   $('manageFrame').src='https://chat.zalo.me/';$('manageFrameCard').classList.remove('hidden');renderManageAccounts();
+   $('manageFrameCard').scrollIntoView({behavior:'smooth',block:'start'});
+ });
+}
+$('closeManageFrameBtn').onclick=()=>{openManageAccountId=null;$('manageFrame').removeAttribute('src');$('manageFrameCard').classList.add('hidden');renderManageAccounts()};
+renderProxyProfiles();
+
+api('/api/capabilities').then(d=>{if(!$('capabilities'))return;$('capabilities').innerHTML=`<table><thead><tr><th>Kênh</th><th>Người gửi</th><th>Nhận realtime</th><th>Gửi tự động</th><th>Điều kiện</th></tr></thead><tbody>${Object.values(d.channels).map(c=>`<tr><td><b>${esc(c.label)}</b></td><td>${esc(c.senderIdentity)}</td><td>${c.canReceiveRealtime?'Có':'Không'}</td><td>${c.canSendAutomated?'Có':'Không'}</td><td>${esc(c.reason)}</td></tr>`).join('')}</tbody></table>`});
+const restored=restoreState();renderContacts();renderTasks();renderInbox();renderModules();renderTemplatePreview();refreshStats();if(restored)$('queueState').textContent='Đã khôi phục dữ liệu đã lưu trong trình duyệt này.';
+</script>
+</body>
+</html>
