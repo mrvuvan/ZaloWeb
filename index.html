@@ -581,7 +581,10 @@ function renderProxyDetail(){
  document.querySelectorAll('[data-confirm-account]').forEach(b=>b.onclick=()=>{const a=p.accounts.find(x=>x.id===b.dataset.confirmAccount);a.logged=!a.logged;saveProxyProfiles();renderProxyProfiles()});
  document.querySelectorAll('[data-delete-account]').forEach(b=>b.onclick=()=>{p.accounts=p.accounts.filter(a=>a.id!==b.dataset.deleteAccount);saveProxyProfiles();renderProxyProfiles()});
 }
-let currentLogin=null,currentSessionId=null,qrPollTimer=null;
+let currentLogin=null,currentSessionId=null,qrPollTimer=null,extensionReady=false,extensionSeq=0;const extensionPending=new Map();
+window.addEventListener('message',e=>{if(e.source!==window||e.data?.source!=='zaloweb-extension')return;if(e.data.type==='READY'){extensionReady=true;return}const pending=extensionPending.get(e.data.requestId);if(pending){extensionPending.delete(e.data.requestId);pending(e.data.response)}});
+function extensionRequest(type){return new Promise(resolve=>{const requestId='ext-'+(++extensionSeq);extensionPending.set(requestId,resolve);window.postMessage({source:'zaloweb-page',type,requestId},window.location.origin);setTimeout(()=>{if(extensionPending.has(requestId)){extensionPending.delete(requestId);resolve(null)}},8000)})}
+async function loadQrViaExtension(){const res=await extensionRequest('ZALOWEB_OPEN_QR');if(!res?.ok)return false;if(res.image){$('qrImage').src=res.image;$('qrImage').style.display='block'}$('qrStatus').textContent='Khung đăng nhập Zalo đã được extension trả về trang web. Nếu thấy QR, quét bằng điện thoại; bước 1 chỉ chốt khi QR thật hiện rõ trong khung này.';clearTimeout(qrPollTimer);qrPollTimer=setTimeout(loadQrViaExtension,15000);return true}
 function apiBase(){return (localStorage.getItem('zaloweb-api-base')||'').replace(/\/$/,'')}
 function apiHeaders(extra={}){const t=sessionStorage.getItem('zaloweb-api-token')||'';return {...extra,...(t?{Authorization:'Bearer '+t}:{})}}
 async function refreshQr(){
@@ -600,7 +603,8 @@ async function loadQr(){
  if(!currentLogin)return;
  const base=apiBase();
  $('apiBaseInput').value=base;$('apiTokenInput').value=sessionStorage.getItem('zaloweb-api-token')||'';
- if(!base){$('qrStatus').textContent='Chờ máy chủ ZaloWeb: nhập địa chỉ API HTTPS của backend để QR hiện ngay trong trang này. Bước 1 chưa chốt.';$('qrImage').style.display='none';return}
+ if(await loadQrViaExtension())return;
+ if(!base){$('qrStatus').textContent='Chưa có extension ZaloWeb Companion hoặc máy chủ giữ phiên. Cài extension trong thư mục extension/ của repo, hoặc nhập địa chỉ API HTTPS của backend. Bước 1 chưa chốt.';$('qrImage').style.display='none';return}
  if(currentSessionId){await refreshQr();return}
  const password=prompt('Nhập password proxy cho phiên này (không lưu):','')||'';
  $('qrStatus').textContent='Đang tạo phiên trình duyệt phía máy chủ và tải QR...';
@@ -621,7 +625,7 @@ async function openLoginFrame(p,a){
  loadQr();
  $('loginFrameWrap').scrollIntoView({behavior:'smooth',block:'start'});
 }
-async function closeLoginFrame(){clearTimeout(qrPollTimer);if(currentSessionId&&apiBase()){await fetch(apiBase()+'/api/sessions/'+encodeURIComponent(currentSessionId),{method:'DELETE',headers:apiHeaders()}).catch(()=>{})}currentSessionId=null;$('loginFrameWrap').classList.add('hidden')}
+async function closeLoginFrame(){clearTimeout(qrPollTimer);extensionRequest('ZALOWEB_CLOSE_QR');if(currentSessionId&&apiBase()){await fetch(apiBase()+'/api/sessions/'+encodeURIComponent(currentSessionId),{method:'DELETE',headers:apiHeaders()}).catch(()=>{})}currentSessionId=null;$('loginFrameWrap').classList.add('hidden')}
 $('closeLoginFrameBtn').onclick=closeLoginFrame;
 $('reloadLoginFrameBtn').onclick=async()=>{const keep=currentLogin;await closeLoginFrame();currentLogin=keep;$('loginFrameWrap').classList.remove('hidden');loadQr()};
 document.addEventListener('change',e=>{if(e.target.id==='apiBaseInput'){localStorage.setItem('zaloweb-api-base',e.target.value.trim());loadQr()}if(e.target.id==='apiTokenInput'){sessionStorage.setItem('zaloweb-api-token',e.target.value.trim());loadQr()}});

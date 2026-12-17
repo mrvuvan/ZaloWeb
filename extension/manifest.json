@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "ZaloWeb Companion",
+  "version": "0.1.0",
+  "description": "Nối trang ZaloWeb với phiên Zalo Web chính thức trong profile trình duyệt của người dùng.",
+  "permissions": [
+    "tabs",
+    "activeTab",
+    "storage",
+    "sidePanel",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "https://chat.zalo.me/*",
+    "https://id.zalo.me/*",
+    "https://mrvuvan.github.io/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mrvuvan.github.io/ZaloWeb/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "externally_connectable": {
+    "matches": [
+      "https://mrvuvan.github.io/*"
+    ]
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "panel.html"
+      ],
+      "matches": [
+        "https://mrvuvan.github.io/*"
+      ]
+    }
+  ],
+  "action": {
+    "default_title": "Mở ZaloWeb QR"
+  }
+}
