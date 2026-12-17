@@ -1,0 +1,19 @@
+services:
+  zaloweb-server:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4319:4319"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4319
+      ZALOWEB_API_TOKEN: ${ZALOWEB_API_TOKEN:?set ZALOWEB_API_TOKEN}
+      ZALOWEB_CORS_ORIGIN: ${ZALOWEB_CORS_ORIGIN:-https://mrvuvan.github.io}
+      ZALOWEB_MAX_SESSIONS: ${ZALOWEB_MAX_SESSIONS:-6}
+      ZALOWEB_SESSION_TTL_MS: ${ZALOWEB_SESSION_TTL_MS:-900000}
+    volumes:
+      - zaloweb-data:/data
+    mem_limit: 2g
+    cpus: 1.0
+volumes:
+  zaloweb-data:

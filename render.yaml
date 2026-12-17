@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: zaloweb-server
+    runtime: docker
+    plan: free
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: ZALOWEB_CORS_ORIGIN
+        value: https://mrvuvan.github.io
+      - key: ZALOWEB_API_TOKEN
+        generateValue: true
+      - key: ZALOWEB_MAX_SESSIONS
+        value: "1"
+      - key: ZALOWEB_SESSION_TTL_MS
+        value: "900000"

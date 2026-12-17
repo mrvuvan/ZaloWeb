@@ -1,0 +1,4 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {isAuthorized,allowedOrigin,classifyStatus}=require('../src/security');
+test('bearer token required',()=>{assert.equal(isAuthorized({headers:{authorization:'Bearer abc'}},'abc'),true);assert.equal(isAuthorized({headers:{}},'abc'),false);assert.equal(isAuthorized({headers:{authorization:'Bearer abc'}},''),false)});
+test('cors allowlist exact',()=>{assert.equal(allowedOrigin('https://mrvuvan.github.io','https://mrvuvan.github.io,https://example.com'),'https://mrvuvan.github.io');assert.equal(allowedOrigin('https://evil.example','https://mrvuvan.github.io'),null)});
+test('session status classification',()=>{assert.equal(classifyStatus({hasQr:true}),'waiting_qr');assert.equal(classifyStatus({text:'Mã QR đã hết hạn'}),'expired');assert.equal(classifyStatus({url:'https://chat.zalo.me/',text:'Danh sách trò chuyện và tin nhắn gần đây'}),'logged_in')});

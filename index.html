@@ -122,7 +122,7 @@ proxy2.example.com:8080:username:password"></textarea>
 <div class="row" style="margin-top:12px"><button id="addNickRowBtn" disabled>＋ Thêm dòng nick</button><span id="proxyAccountStatus" class="small muted"></span></div>
 <div id="loginFrameWrap" class="hidden" style="margin-top:14px">
 <div class="row" style="justify-content:space-between"><b id="loginFrameTitle"></b><span><button class="secondary" id="reloadLoginFrameBtn">Tải lại QR</button> <button class="secondary" id="closeLoginFrameBtn">Đóng khung QR</button></span></div>
-<div class="card" style="margin-top:10px"><label>Địa chỉ máy chủ ZaloWeb (API HTTPS)<input id="apiBaseInput" placeholder="https://api.example.com" style="width:100%"></label><p class="muted" id="qrStatus">Chưa kết nối máy chủ giữ phiên. Bước 1 chưa chốt cho tới khi QR hiện ngay trong khung này.</p><img id="qrImage" alt="Mã QR đăng nhập Zalo" style="display:none;max-width:560px;width:100%;border:1px solid #cbd5e1;border-radius:10px"></div>
+<div class="card" style="margin-top:10px"><label>Địa chỉ máy chủ ZaloWeb (API HTTPS)<input id="apiBaseInput" placeholder="https://api.example.com" style="width:100%"></label><label>Token API (chỉ giữ trong phiên trình duyệt này)<input id="apiTokenInput" type="password" autocomplete="off" placeholder="Bearer token của backend" style="width:100%"></label><p class="muted" id="qrStatus">Chưa kết nối máy chủ giữ phiên. Bước 1 chưa chốt cho tới khi QR hiện ngay trong khung này.</p><img id="qrImage" alt="Mã QR đăng nhập Zalo" style="display:none;max-width:560px;width:100%;border:1px solid #cbd5e1;border-radius:10px"></div>
 </div></div>
 </section>
 <section id="tab-inbox" class="hidden">
@@ -581,24 +581,25 @@ function renderProxyDetail(){
  document.querySelectorAll('[data-confirm-account]').forEach(b=>b.onclick=()=>{const a=p.accounts.find(x=>x.id===b.dataset.confirmAccount);a.logged=!a.logged;saveProxyProfiles();renderProxyProfiles()});
  document.querySelectorAll('[data-delete-account]').forEach(b=>b.onclick=()=>{p.accounts=p.accounts.filter(a=>a.id!==b.dataset.deleteAccount);saveProxyProfiles();renderProxyProfiles()});
 }
-let currentLogin=null;
+let currentLogin=null,currentSessionId=null,qrPollTimer=null;
 function apiBase(){return (localStorage.getItem('zaloweb-api-base')||'').replace(/\/$/,'')}
+function apiHeaders(extra={}){const t=sessionStorage.getItem('zaloweb-api-token')||'';return {...extra,...(t?{Authorization:'Bearer '+t}:{})}}
 async function loadQr(){
  if(!currentLogin)return;
  const base=apiBase();
- $('apiBaseInput').value=base;
+ $('apiBaseInput').value=base;$('apiTokenInput').value=sessionStorage.getItem('zaloweb-api-token')||'';
  if(!base){$('qrStatus').textContent='Chờ máy chủ ZaloWeb: nhập địa chỉ API HTTPS của backend để QR hiện ngay trong trang này. Bước 1 chưa chốt.';$('qrImage').style.display='none';return}
  const password=prompt('Nhập password proxy cho phiên này (không lưu):','')||'';
  $('qrStatus').textContent='Đang tạo phiên trình duyệt phía máy chủ và tải QR...';
  try{
-  const created=await fetch(base+'/api/sessions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({proxyId:currentLogin.p.id,accountId:currentLogin.a.id,proxy:{...currentLogin.p,password}})});
+  const created=await fetch(base+'/api/sessions',{method:'POST',headers:apiHeaders({'Content-Type':'application/json'}),body:JSON.stringify({proxyId:currentLogin.p.id,accountId:currentLogin.a.id,proxy:{...currentLogin.p,password}})});
   if(!created.ok)throw new Error((await created.json()).error||'Không tạo được phiên');
-  const session=await created.json();
-  const qrRes=await fetch(base+'/api/sessions/'+encodeURIComponent(session.id)+'/qr');
+  const session=await created.json();currentSessionId=session.id;
+  const qrRes=await fetch(base+'/api/sessions/'+encodeURIComponent(session.id)+'/qr',{headers:apiHeaders()});
   if(!qrRes.ok)throw new Error((await qrRes.json()).error||'Không tải được QR');
   const qr=await qrRes.json();
   $('qrImage').src=qr.image;$('qrImage').style.display='block';
-  $('qrStatus').textContent=qr.hasQr?'QR đã hiện trong trang web. Quét QR xong bấm Đã đăng nhập ở dòng nick.':'Máy chủ đã trả khung đăng nhập nhưng chưa xác nhận thấy QR.';
+  $('qrStatus').textContent=qr.state==='logged_in'?'Phiên đã đăng nhập. Bấm Đã đăng nhập ở dòng nick.':qr.state==='expired'?'QR đã hết hạn. Bấm Tải lại QR.':qr.hasQr?'QR đã hiện trong trang web. Quét QR xong hệ thống tự cập nhật trạng thái.':'Máy chủ đã trả khung đăng nhập nhưng chưa xác nhận thấy QR.';clearTimeout(qrPollTimer);if(qr.state==='waiting_qr')qrPollTimer=setTimeout(loadQr,5000);
  }catch(e){$('qrStatus').textContent='Chưa tải được QR từ máy chủ: '+e.message;$('qrImage').style.display='none'}
 }
 function openLoginFrame(p,a){
@@ -610,10 +611,10 @@ function openLoginFrame(p,a){
  loadQr();
  $('loginFrameWrap').scrollIntoView({behavior:'smooth',block:'start'});
 }
-function closeLoginFrame(){$('loginFrameWrap').classList.add('hidden')}
+async function closeLoginFrame(){clearTimeout(qrPollTimer);if(currentSessionId&&apiBase()){await fetch(apiBase()+'/api/sessions/'+encodeURIComponent(currentSessionId),{method:'DELETE',headers:apiHeaders()}).catch(()=>{})}currentSessionId=null;$('loginFrameWrap').classList.add('hidden')}
 $('closeLoginFrameBtn').onclick=closeLoginFrame;
 $('reloadLoginFrameBtn').onclick=loadQr;
-document.addEventListener('change',e=>{if(e.target.id==='apiBaseInput'){localStorage.setItem('zaloweb-api-base',e.target.value.trim());loadQr()}});
+document.addEventListener('change',e=>{if(e.target.id==='apiBaseInput'){localStorage.setItem('zaloweb-api-base',e.target.value.trim());loadQr()}if(e.target.id==='apiTokenInput'){sessionStorage.setItem('zaloweb-api-token',e.target.value.trim());loadQr()}});
 $('addNickRowBtn').onclick=()=>{const p=selectedProxy();if(!p)return;if(p.accounts.length>=6)return alert('Một proxy tối đa 6 nick.');p.accounts.push({id:'acc-'+Date.now()+'-'+Math.random().toString(16).slice(2),name:'Nick '+String(p.accounts.length+1).padStart(2,'0'),logged:false});saveProxyProfiles();renderProxyProfiles()};
 function addProxyProfile(name,protocol,host,port,username){
  if(!/^[A-Za-z0-9.-]+$/.test(host)||port<1||port>65535)return false;
