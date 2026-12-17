@@ -121,8 +121,8 @@ proxy2.example.com:8080:username:password"></textarea>
 <div id="proxyAccountRows"><p class="muted">Chưa chọn proxy.</p></div>
 <div class="row" style="margin-top:12px"><button id="addNickRowBtn" disabled>＋ Thêm dòng nick</button><span id="proxyAccountStatus" class="small muted"></span></div>
 <div id="loginFrameWrap" class="hidden" style="margin-top:14px">
-<div class="row" style="justify-content:space-between"><b id="loginFrameTitle"></b><span><button class="secondary" id="reloadLoginFrameBtn">Tải lại QR</button> <button class="secondary" id="closeLoginFrameBtn">Đóng khung đăng nhập</button></span></div>
-<iframe id="loginFrame" title="Đăng nhập Zalo" style="width:100%;height:720px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;margin-top:10px" referrerpolicy="no-referrer"></iframe>
+<div class="row" style="justify-content:space-between"><b id="loginFrameTitle"></b><span><button class="secondary" id="reloadLoginFrameBtn">Mở lại cửa sổ QR</button> <button class="secondary" id="closeLoginFrameBtn">Đóng hướng dẫn</button></span></div>
+<div class="card" style="margin-top:10px"><b>Đã mở cửa sổ Zalo chính thức để quét QR.</b><p class="muted">Zalo không hiển thị QR khi nhúng trong khung web, nên cửa sổ đăng nhập riêng sẽ hiện mã QR. Quét QR xong, quay lại đây bấm <b>Đã đăng nhập</b> ở dòng nick.</p></div>
 </div></div>
 </section>
 <section id="tab-inbox" class="hidden">
@@ -144,7 +144,7 @@ proxy2.example.com:8080:username:password"></textarea>
 <div class="card hidden" id="manageFrameCard">
 <div class="row" style="justify-content:space-between"><h2 id="manageFrameTitle">ZALO WEB</h2><button id="closeManageFrameBtn">Đóng nick này</button></div>
 <p class="small muted">Màn hình này dùng để nhắn tin chăm sóc khách hàng. Khi thao tác xong, bấm Đóng nick này rồi mới chọn nick khác.</p>
-<iframe id="manageFrame" title="Quản lý Zalo" style="width:100%;height:760px;border:1px solid #cbd5e1;border-radius:10px;background:#fff" referrerpolicy="no-referrer"></iframe>
+<div class="card"><b>Đã mở cửa sổ Zalo chính thức của nick này.</b><p class="muted">Thao tác xong bấm Đóng nick này trước khi mở nick tiếp theo.</p></div>
 </div>
 </section>
 <section id="tab-proxy" class="hidden" style="display:none!important"><div class="card"><h2>QUẢN LÝ PROXY</h2>
@@ -575,22 +575,28 @@ function renderProxyDetail(){
  if(!p){$('proxyDetailTitle').textContent='CHỌN MỘT PROXY ĐỂ ĐĂNG NHẬP NICK';$('proxyAccountRows').innerHTML='<p class="muted">Chưa chọn proxy.</p>';$('proxyAccountStatus').textContent='';return}
  $('proxyDetailTitle').textContent=`ĐĂNG NHẬP NICK TRONG ${p.name.toUpperCase()} — ${proxyDisplay(p)}`;
  $('proxyAccountStatus').textContent=`${p.accounts.length}/6 nick · ${p.accounts.filter(a=>a.logged).length} đã xác nhận đăng nhập`;
- $('proxyAccountRows').innerHTML=p.accounts.length?`<table><thead><tr><th>Dòng</th><th>Tên nick Zalo</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${p.accounts.map((a,i)=>`<tr><td>${i+1}</td><td><input value="${esc(a.name)}" data-account-name="${a.id}"></td><td>${a.logged?'<span class="badge">Đã đăng nhập</span>':'Chưa đăng nhập'}</td><td><button data-login-account="${a.id}">Đăng nhập trong app</button> <button class="secondary" data-confirm-account="${a.id}">${a.logged?'Hủy xác nhận':'Đã đăng nhập'}</button> <button class="secondary" data-delete-account="${a.id}">Xóa dòng</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Proxy này chưa có nick. Bấm Thêm dòng nick.</p>';
+ $('proxyAccountRows').innerHTML=p.accounts.length?`<table><thead><tr><th>Dòng</th><th>Tên nick Zalo</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${p.accounts.map((a,i)=>`<tr><td>${i+1}</td><td><input value="${esc(a.name)}" data-account-name="${a.id}"></td><td>${a.logged?'<span class="badge">Đã đăng nhập</span>':'Chưa đăng nhập'}</td><td><button data-login-account="${a.id}">Quét QR đăng nhập</button> <button class="secondary" data-confirm-account="${a.id}">${a.logged?'Hủy xác nhận':'Đã đăng nhập'}</button> <button class="secondary" data-delete-account="${a.id}">Xóa dòng</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Proxy này chưa có nick. Bấm Thêm dòng nick.</p>';
  document.querySelectorAll('[data-account-name]').forEach(input=>input.oninput=()=>{const a=p.accounts.find(x=>x.id===input.dataset.accountName);if(a){a.name=input.value;saveProxyProfiles();renderManageAccounts()}});
  document.querySelectorAll('[data-login-account]').forEach(b=>b.onclick=()=>openLoginFrame(p,p.accounts.find(a=>a.id===b.dataset.loginAccount)));
  document.querySelectorAll('[data-confirm-account]').forEach(b=>b.onclick=()=>{const a=p.accounts.find(x=>x.id===b.dataset.confirmAccount);a.logged=!a.logged;saveProxyProfiles();renderProxyProfiles()});
  document.querySelectorAll('[data-delete-account]').forEach(b=>b.onclick=()=>{p.accounts=p.accounts.filter(a=>a.id!==b.dataset.deleteAccount);saveProxyProfiles();renderProxyProfiles()});
 }
+let zaloPopup=null;
+function openZaloPopup(){
+ zaloPopup=window.open('https://chat.zalo.me/','zaloweb-zalo-login','popup=yes,width=560,height=820,left=120,top=60');
+ if(!zaloPopup)alert('Trình duyệt đang chặn cửa sổ bật lên. Hãy cho phép popup cho trang này rồi bấm lại.');
+ else zaloPopup.focus();
+}
 function openLoginFrame(p,a){
  if(openManageAccountId)return alert('Đang mở một nick ở Quản Lý Zalo. Hãy đóng nick đó trước.');
  $('loginFrameTitle').textContent=`Đăng nhập ${a.name} — ${p.name}`;
- $('loginFrame').src='https://chat.zalo.me/';
  $('loginFrameWrap').classList.remove('hidden');
+ openZaloPopup();
  $('loginFrameWrap').scrollIntoView({behavior:'smooth',block:'start'});
 }
-function closeLoginFrame(){$('loginFrame').removeAttribute('src');$('loginFrameWrap').classList.add('hidden')}
+function closeLoginFrame(){$('loginFrameWrap').classList.add('hidden')}
 $('closeLoginFrameBtn').onclick=closeLoginFrame;
-$('reloadLoginFrameBtn').onclick=()=>{$('loginFrame').src='https://chat.zalo.me/?reload='+Date.now()};
+$('reloadLoginFrameBtn').onclick=openZaloPopup;
 $('addNickRowBtn').onclick=()=>{const p=selectedProxy();if(!p)return;if(p.accounts.length>=6)return alert('Một proxy tối đa 6 nick.');p.accounts.push({id:'acc-'+Date.now()+'-'+Math.random().toString(16).slice(2),name:'Nick '+String(p.accounts.length+1).padStart(2,'0'),logged:false});saveProxyProfiles();renderProxyProfiles()};
 function addProxyProfile(name,protocol,host,port,username){
  if(!/^[A-Za-z0-9.-]+$/.test(host)||port<1||port>65535)return false;
@@ -607,16 +613,16 @@ $('addBulkProxyProfilesBtn').onclick=()=>{
 };
 function renderManageAccounts(){
  const rows=proxyProfiles.flatMap(p=>p.accounts.filter(a=>a.logged).map(a=>({p,a})));
- $('manageAccountList').innerHTML=rows.length?`<table><thead><tr><th>Nick Zalo</th><th>Proxy</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${rows.map(({p,a})=>`<tr><td><b>${esc(a.name)}</b></td><td>${esc(p.name)} — ${esc(proxyDisplay(p))}</td><td>${openManageAccountId===a.id?'<span class="badge">Đang mở</span>':'Đã đăng nhập'}</td><td><button data-open-manage="${a.id}" ${openManageAccountId?'disabled':''}>Mở Zalo trong app</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Chưa có nick nào được xác nhận đăng nhập ở mục 1.</p>';
+ $('manageAccountList').innerHTML=rows.length?`<table><thead><tr><th>Nick Zalo</th><th>Proxy</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${rows.map(({p,a})=>`<tr><td><b>${esc(a.name)}</b></td><td>${esc(p.name)} — ${esc(proxyDisplay(p))}</td><td>${openManageAccountId===a.id?'<span class="badge">Đang mở</span>':'Đã đăng nhập'}</td><td><button data-open-manage="${a.id}" ${openManageAccountId?'disabled':''}>Mở Zalo</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Chưa có nick nào được xác nhận đăng nhập ở mục 1.</p>';
  document.querySelectorAll('[data-open-manage]').forEach(b=>b.onclick=()=>{
    if(openManageAccountId)return alert('Chỉ mở một nick tại một thời điểm. Hãy đóng nick hiện tại trước.');
    const found=rows.find(x=>x.a.id===b.dataset.openManage);openManageAccountId=found.a.id;closeLoginFrame();
    $('manageFrameTitle').textContent=`ZALO WEB — ${found.a.name} · ${found.p.name}`;
-   $('manageFrame').src='https://chat.zalo.me/';$('manageFrameCard').classList.remove('hidden');renderManageAccounts();
+   openZaloPopup();$('manageFrameCard').classList.remove('hidden');renderManageAccounts();
    $('manageFrameCard').scrollIntoView({behavior:'smooth',block:'start'});
  });
 }
-$('closeManageFrameBtn').onclick=()=>{openManageAccountId=null;$('manageFrame').removeAttribute('src');$('manageFrameCard').classList.add('hidden');renderManageAccounts()};
+$('closeManageFrameBtn').onclick=()=>{openManageAccountId=null;if(zaloPopup&&!zaloPopup.closed)zaloPopup.close();$('manageFrameCard').classList.add('hidden');renderManageAccounts()};
 renderProxyProfiles();
 
 api('/api/capabilities').then(d=>{if(!$('capabilities'))return;$('capabilities').innerHTML=`<table><thead><tr><th>Kênh</th><th>Người gửi</th><th>Nhận realtime</th><th>Gửi tự động</th><th>Điều kiện</th></tr></thead><tbody>${Object.values(d.channels).map(c=>`<tr><td><b>${esc(c.label)}</b></td><td>${esc(c.senderIdentity)}</td><td>${c.canReceiveRealtime?'Có':'Không'}</td><td>${c.canSendAutomated?'Có':'Không'}</td><td>${esc(c.reason)}</td></tr>`).join('')}</tbody></table>`});
