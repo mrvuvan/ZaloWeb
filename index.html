@@ -584,26 +584,36 @@ function renderProxyDetail(){
 let currentLogin=null,currentSessionId=null,qrPollTimer=null;
 function apiBase(){return (localStorage.getItem('zaloweb-api-base')||'').replace(/\/$/,'')}
 function apiHeaders(extra={}){const t=sessionStorage.getItem('zaloweb-api-token')||'';return {...extra,...(t?{Authorization:'Bearer '+t}:{})}}
+async function refreshQr(){
+ if(!currentLogin||!currentSessionId)return;
+ const base=apiBase();if(!base)return;
+ try{
+  const qrRes=await fetch(base+'/api/sessions/'+encodeURIComponent(currentSessionId)+'/qr',{headers:apiHeaders()});
+  if(!qrRes.ok)throw new Error((await qrRes.json()).error||'Không tải được QR');
+  const qr=await qrRes.json();
+  $('qrImage').src=qr.image;$('qrImage').style.display='block';
+  $('qrStatus').textContent=qr.state==='logged_in'?'Phiên đã đăng nhập. Bấm Đã đăng nhập ở dòng nick.':qr.state==='expired'?'QR đã hết hạn. Bấm Tải lại QR.':qr.hasQr?'QR đã hiện trong trang web. Quét QR xong hệ thống tự cập nhật trạng thái.':'Máy chủ đã trả khung đăng nhập nhưng chưa xác nhận thấy QR.';
+  clearTimeout(qrPollTimer);if(qr.state==='waiting_qr')qrPollTimer=setTimeout(refreshQr,5000);
+ }catch(e){$('qrStatus').textContent='Chưa tải được QR từ máy chủ: '+e.message;$('qrImage').style.display='none'}
+}
 async function loadQr(){
  if(!currentLogin)return;
  const base=apiBase();
  $('apiBaseInput').value=base;$('apiTokenInput').value=sessionStorage.getItem('zaloweb-api-token')||'';
  if(!base){$('qrStatus').textContent='Chờ máy chủ ZaloWeb: nhập địa chỉ API HTTPS của backend để QR hiện ngay trong trang này. Bước 1 chưa chốt.';$('qrImage').style.display='none';return}
+ if(currentSessionId){await refreshQr();return}
  const password=prompt('Nhập password proxy cho phiên này (không lưu):','')||'';
  $('qrStatus').textContent='Đang tạo phiên trình duyệt phía máy chủ và tải QR...';
  try{
   const created=await fetch(base+'/api/sessions',{method:'POST',headers:apiHeaders({'Content-Type':'application/json'}),body:JSON.stringify({proxyId:currentLogin.p.id,accountId:currentLogin.a.id,proxy:{...currentLogin.p,password}})});
   if(!created.ok)throw new Error((await created.json()).error||'Không tạo được phiên');
   const session=await created.json();currentSessionId=session.id;
-  const qrRes=await fetch(base+'/api/sessions/'+encodeURIComponent(session.id)+'/qr',{headers:apiHeaders()});
-  if(!qrRes.ok)throw new Error((await qrRes.json()).error||'Không tải được QR');
-  const qr=await qrRes.json();
-  $('qrImage').src=qr.image;$('qrImage').style.display='block';
-  $('qrStatus').textContent=qr.state==='logged_in'?'Phiên đã đăng nhập. Bấm Đã đăng nhập ở dòng nick.':qr.state==='expired'?'QR đã hết hạn. Bấm Tải lại QR.':qr.hasQr?'QR đã hiện trong trang web. Quét QR xong hệ thống tự cập nhật trạng thái.':'Máy chủ đã trả khung đăng nhập nhưng chưa xác nhận thấy QR.';clearTimeout(qrPollTimer);if(qr.state==='waiting_qr')qrPollTimer=setTimeout(loadQr,5000);
+  await refreshQr();
  }catch(e){$('qrStatus').textContent='Chưa tải được QR từ máy chủ: '+e.message;$('qrImage').style.display='none'}
 }
-function openLoginFrame(p,a){
+async function openLoginFrame(p,a){
  if(openManageAccountId)return alert('Đang mở một nick ở Quản Lý Zalo. Hãy đóng nick đó trước.');
+ if(currentLogin&&(currentLogin.p.id!==p.id||currentLogin.a.id!==a.id))await closeLoginFrame();
  currentLogin={p,a};
  $('loginFrameTitle').textContent=`Đăng nhập ${a.name} — ${p.name}`;
  $('loginFrameWrap').classList.remove('hidden');
@@ -613,7 +623,7 @@ function openLoginFrame(p,a){
 }
 async function closeLoginFrame(){clearTimeout(qrPollTimer);if(currentSessionId&&apiBase()){await fetch(apiBase()+'/api/sessions/'+encodeURIComponent(currentSessionId),{method:'DELETE',headers:apiHeaders()}).catch(()=>{})}currentSessionId=null;$('loginFrameWrap').classList.add('hidden')}
 $('closeLoginFrameBtn').onclick=closeLoginFrame;
-$('reloadLoginFrameBtn').onclick=loadQr;
+$('reloadLoginFrameBtn').onclick=async()=>{const keep=currentLogin;await closeLoginFrame();currentLogin=keep;$('loginFrameWrap').classList.remove('hidden');loadQr()};
 document.addEventListener('change',e=>{if(e.target.id==='apiBaseInput'){localStorage.setItem('zaloweb-api-base',e.target.value.trim());loadQr()}if(e.target.id==='apiTokenInput'){sessionStorage.setItem('zaloweb-api-token',e.target.value.trim());loadQr()}});
 $('addNickRowBtn').onclick=()=>{const p=selectedProxy();if(!p)return;if(p.accounts.length>=6)return alert('Một proxy tối đa 6 nick.');p.accounts.push({id:'acc-'+Date.now()+'-'+Math.random().toString(16).slice(2),name:'Nick '+String(p.accounts.length+1).padStart(2,'0'),logged:false});saveProxyProfiles();renderProxyProfiles()};
 function addProxyProfile(name,protocol,host,port,username){
