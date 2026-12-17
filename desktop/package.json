@@ -1,11 +1,12 @@
 {
   "name": "zaloweb-desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "ZaloWeb Desktop - Proxy, nick va webview rieng",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win portable"
+    "dist:win": "electron-builder --win portable",
+    "test": "node --test test/updater.test.js"
   },
   "devDependencies": {
     "electron": "^33.0.0",
@@ -14,7 +15,15 @@
   "build": {
     "appId": "vn.zaloweb.desktop",
     "productName": "ZaloWeb",
-    "files": ["src/**/*", "package.json"],
-    "win": {"target": "portable"}
+    "files": [
+      "src/**/*",
+      "assets/icon.png",
+      "assets/icon.ico",
+      "package.json"
+    ],
+    "win": {
+      "target": "dir",
+      "icon": "assets/icon.ico"
+    }
   }
 }
