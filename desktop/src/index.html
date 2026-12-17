@@ -1,8 +1,12 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><title>ZaloWeb Desktop</title>
-<style>body{font-family:Arial,sans-serif;margin:0;background:#eef3f8;color:#172033}header{background:#062b55;color:white;padding:16px 22px}main{padding:18px}.card{background:white;border-radius:12px;padding:16px;margin-bottom:16px}input,select,button{padding:9px;margin:4px}button{background:#1266d6;color:white;border:0;border-radius:7px;cursor:pointer}.secondary{background:#e8eef7;color:#172033}webview{width:100%;height:720px;background:white;border:1px solid #cbd5e1;border-radius:10px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e5eaf1;padding:8px;text-align:left}</style></head>
-<body><header><h1>ZALOWEB DESKTOP</h1><div>1. Tài khoản Zalo · 2. Quản Lý Zalo</div><div style="margin-top:8px"><span id="version"></span> <button id="checkUpdate" class="secondary">Kiểm tra cập nhật</button> <span id="updateStatus"></span></div></header><main>
-<section class="card"><h2>1. TÀI KHOẢN ZALO — PROXY VÀ ĐĂNG NHẬP NICK</h2>
+<style>body{font-family:Arial,sans-serif;margin:0;background:#eef3f8;color:#172033}header{background:#062b55;color:white;padding:16px 22px}main{padding:18px}.card{background:white;border-radius:12px;padding:16px;margin-bottom:16px}input,select,button{padding:9px;margin:4px}button{background:#1266d6;color:white;border:0;border-radius:7px;cursor:pointer}.secondary{background:#e8eef7;color:#172033}webview{width:100%;height:720px;background:white;border:1px solid #cbd5e1;border-radius:10px}table{width:100%;border-collapse:collapse}.projectGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.projectCard{border:1px solid #dbe4f0;border-radius:10px;padding:14px;background:#f8fbff}.badge{display:inline-block;padding:2px 8px;border-radius:99px;background:#1266d6;color:white;font-size:12px}.badge.proposed{background:#f59e0b}.formGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.formGrid label{display:flex;flex-direction:column;gap:4px}.muted{color:#5b6b82}td,th{border-bottom:1px solid #e5eaf1;padding:8px;text-align:left}</style></head>
+<body><header><h1>ZALOWEB DESKTOP</h1><nav id="mainMenu" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+<button data-menu="account">1. Tài khoản Zalo</button>
+<button data-menu="manage" class="secondary">2. Quản Lý Zalo</button>
+<button data-menu="friends" class="secondary">3. Bạn bè</button>
+<button data-menu="groups" class="secondary">4. Nhóm</button></nav><div style="margin-top:8px"><span id="version"></span> <button id="checkUpdate" class="secondary">Kiểm tra cập nhật</button> <span id="updateStatus"></span></div></header><main>
+<section class="card" data-section="account"><h2>1. TÀI KHOẢN ZALO — PROXY VÀ ĐĂNG NHẬP NICK</h2>
 <input id="proxyName" placeholder="Tên proxy" value="Proxy 01">
 <select id="protocol"><option>HTTP</option><option>SOCKS5</option></select>
 <input id="host" placeholder="Host">
@@ -14,7 +18,31 @@
 <h3 id="detailTitle">Chọn một proxy</h3><div id="nickRows"></div>
 <button id="addNick" disabled>＋ Thêm dòng nick</button>
 </section>
-<section class="card"><h2>2. QUẢN LÝ ZALO</h2><div id="manageList"></div></section>
+<section class="card" data-section="manage" hidden><h2>2. QUẢN LÝ ZALO</h2><div id="manageList"></div></section>
+
+<section class="card" data-section="friends" hidden><h2>3. BẠN BÈ</h2><p>Chọn một dự án để mở màn hình riêng.</p><div id="friendProjects" class="projectGrid"></div></section>
+<section class="card" data-section="groups" hidden><h2>4. NHÓM</h2><p>Chọn một dự án để mở màn hình riêng. Chỉ dùng danh sách được quyền xem; không bóc thành viên ẩn.</p><div id="groupProjects" class="projectGrid"></div></section>
+<section class="card" id="projectScreen" hidden>
+<button id="backProjects" class="secondary">← Quay lại danh sách dự án</button>
+<h2 id="projectTitle"></h2><p id="projectDesc" class="muted"></p>
+<p><b>Chế độ hiện tại:</b> giao diện + hàng đợi thủ công/mô phỏng. Chưa tự gửi, kết bạn hoặc mời hàng loạt thật.</p>
+<div class="formGrid">
+<label>Tên chiến dịch<input id="campaignName"></label>
+<label>Giờ bắt đầu<input id="campaignStart" type="datetime-local"></label>
+<label>Tạm dừng sau mỗi (việc)<input id="pauseEvery" type="number" value="10" min="1"></label>
+<label>Nghỉ tối thiểu (giây)<input id="restSeconds" type="number" value="30" min="30"></label>
+<label>Giới hạn mỗi ngày<input id="dailyLimit" type="number" value="50" min="1"></label>
+<label><input id="splitAccounts" type="checkbox" checked> Chia đều nick tham gia</label>
+<label><input id="dedupeTargets" type="checkbox" checked> Lọc trùng đối tượng</label>
+</div>
+<h3>Nick tham gia</h3><div id="campaignNicks"></div>
+<h3 id="targetLabel">Đối tượng</h3>
+<textarea id="campaignTargets" rows="6" style="width:96%"></textarea>
+<h3>Nội dung / mẫu tin</h3>
+<textarea id="campaignContent" rows="4" style="width:96%" placeholder="Xin chào {name}, ..."></textarea>
+<div><button id="createCampaign">Tạo hàng đợi</button> <button id="pauseCampaign" class="secondary">Tạm dừng</button> <button id="cancelCampaign" class="secondary">Hủy việc còn chờ</button></div>
+<h3>Trạng thái hàng đợi</h3><div id="queueStatus">Chưa có hàng đợi.</div><div id="queueRows"></div>
+</section>
 <section class="card" id="webviewCard" hidden><div style="display:flex;justify-content:space-between"><h2 id="webviewTitle"></h2><button id="closeWebview">Đóng nick này</button></div><div id="webviewHost"></div></section>
 </main>
 <script>
@@ -29,7 +57,7 @@ function render(){
  document.querySelectorAll('[data-del-proxy]').forEach(b=>b.onclick=()=>{if(openAccountId)return alert('Đóng nick đang mở trước.');proxies=proxies.filter(x=>x.id!==b.dataset.delProxy);selectedId=proxies[0]?.id||null;save();render()});
  document.querySelectorAll('[data-select]').forEach(b=>b.onclick=()=>{selectedId=b.dataset.select;render()});
  const p=selected();$('addNick').disabled=!p||p.accounts.length>=6;
- $('detailTitle').textContent=p?`Đăng nhập nick trong ${esc(p.name)}`:'Chọn một proxy';
+ $('detailTitle').textContent=p?`Đăng nhập nick trong ${p.name}`:'Chọn một proxy';
  $('nickRows').innerHTML=p&&p.accounts.length?'<table><tr><th>Dòng</th><th>Tên nick</th><th>Trạng thái</th><th>Thao tác</th></tr>'+p.accounts.map((a,i)=>`<tr><td>${i+1}</td><td><input value="${esc(a.name)}" data-name="${a.id}"></td><td>${a.logged?'Đã đăng nhập':'Chưa đăng nhập'}</td><td><button data-login="${a.id}">Đăng nhập trong app</button> <button class="secondary" data-confirm="${a.id}">Đã đăng nhập</button> <button class="secondary" data-del-nick="${a.id}">Xóa dòng</button></td></tr>`).join('')+'</table>':'Chưa có nick.';
  if(p){
   document.querySelectorAll('[data-name]').forEach(x=>x.oninput=()=>{p.accounts.find(a=>a.id===x.dataset.name).name=x.value;save();renderManage()});
@@ -41,14 +69,14 @@ function render(){
 }
 function renderManage(){
  const rows=proxies.flatMap(p=>p.accounts.filter(a=>a.logged).map(a=>({p,a})));
- $('manageList').innerHTML=rows.length?rows.map(({p,a})=>`<p><b>${a.name}</b> — ${esc(p.name)} <button data-open="${a.id}" ${openAccountId?'disabled':''}>Mở Zalo trong app</button></p>`).join(''):'Chưa có nick đã đăng nhập.';
+ $('manageList').innerHTML=rows.length?rows.map(({p,a})=>`<p><b>${esc(a.name)}</b> — ${esc(p.name)} <button data-open="${a.id}" ${openAccountId?'disabled':''}>Mở Zalo trong app</button></p>`).join(''):'Chưa có nick đã đăng nhập.';
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const r=rows.find(x=>x.a.id===b.dataset.open);openNick(r.p,r.a)});
 }
 async function openNick(p,a){
  if(openAccountId)return alert('Chỉ mở một nick tại một thời điểm. Hãy đóng nick hiện tại trước.');
  const password=prompt('Nhập password proxy cho phiên này (không lưu):','')||'';
  const {partition}=await window.zaloweb.setProxy({...p,password,proxyId:p.id,accountId:a.id});
- openAccountId=a.id;$('webviewTitle').textContent=`${a.name} — ${esc(p.name)}`;
+ openAccountId=a.id;$('webviewTitle').textContent=`${a.name} — ${p.name}`;
  const hostEl=$('webviewHost');hostEl.innerHTML='';const view=document.createElement('webview');view.setAttribute('partition',partition);view.setAttribute('allowpopups','');view.style.cssText='width:100%;height:720px;background:white;border:1px solid #cbd5e1;border-radius:10px';hostEl.appendChild(view);view.src='https://chat.zalo.me/';
  $('webviewCard').hidden=false;renderManage();$('webviewCard').scrollIntoView({behavior:'smooth'});
 }
@@ -76,6 +104,90 @@ async function checkUpdate(manual){
 }
 $('checkUpdate').onclick=()=>checkUpdate(true);
 window.zaloweb.appVersion().then(v=>{$('version').textContent='Phiên bản '+v;checkUpdate(false)});
+
+const PROJECTS={
+ friends:[
+  {id:'friend-message',name:'Nhắn tin',main:true,desc:'Nhắn tin cho bạn bè của nick đã chọn.',target:'Danh sách bạn bè, mỗi dòng một người'},
+  {id:'friend-invite',name:'Mời vào nhóm',main:true,desc:'Mời bạn bè vào nhóm đích.',target:'Danh sách bạn bè, mỗi dòng một người'},
+  {id:'message-phone',name:'Nhắn tin theo số điện thoại',desc:'Nhập số điện thoại hoặc import danh sách.',target:'Số điện thoại, mỗi dòng một số'},
+  {id:'add-phone',name:'Kết bạn theo số điện thoại',desc:'Gửi lời mời kết bạn theo số điện thoại.',target:'Số điện thoại, mỗi dòng một số'},
+  {id:'add-suggest',name:'Kết bạn theo gợi ý',desc:'Kết bạn từ danh sách gợi ý hiển thị.',target:'Tên người được gợi ý, mỗi dòng một người'},
+  {id:'revoke-friend',name:'Thu hồi kết bạn',desc:'Thu hồi lời mời kết bạn đã gửi.',target:'Lời mời cần thu hồi, mỗi dòng một người'},
+  {id:'delete-friend',name:'Xóa bạn bè',desc:'Xóa bạn bè khỏi danh sách của nick.',target:'Bạn bè cần xóa, mỗi dòng một người'},
+  {id:'filter-user',name:'Lọc người dùng',desc:'Lọc số điện thoại có dùng Zalo.',target:'Số điện thoại, mỗi dòng một số'},
+  {id:'backup-friend',name:'Backup bạn bè',desc:'Sao lưu danh sách bạn bè được quyền xem.',target:'Danh sách bạn bè, mỗi dòng một người'},
+  {id:'friend-tag',name:'Quản lý Tag',desc:'Gắn nhãn phân loại bạn bè/khách hàng.',target:'Tên tag hoặc đối tượng cần gắn tag, mỗi dòng một mục'},
+  {id:'friend-template',name:'Mẫu tin nhắn',desc:'Lưu mẫu tin có biến {name}, {full_name}.',target:'Tên mẫu, mỗi dòng một mẫu'}
+ ],
+ groups:[
+  {id:'group-member-message',name:'Nhắn tin',main:true,desc:'Nhắn tin cho thành viên hiển thị/được quyền xem.',target:'Thành viên được quyền xem, mỗi dòng một người'},
+  {id:'group-member-add',name:'Kết bạn',main:true,desc:'Kết bạn với thành viên hiển thị/được quyền xem.',target:'Thành viên được quyền xem, mỗi dòng một người'},
+  {id:'group-member-invite',name:'Mời vào nhóm',main:true,desc:'Mời thành viên/bạn bè vào nhóm đích.',target:'Người được mời, mỗi dòng một người'},
+  {id:'group-join',name:'Tham gia nhóm',desc:'Tham gia nhóm bằng link được chia sẻ hợp lệ.',target:'Link nhóm, mỗi dòng một link'},
+  {id:'group-message',name:'Nhắn tin nhóm',desc:'Nhắn tin vào các nhóm nick đã tham gia.',target:'Tên/link nhóm, mỗi dòng một nhóm'},
+  {id:'group-leave',name:'Rời nhóm',desc:'Rời các nhóm đã chọn.',target:'Tên nhóm cần rời, mỗi dòng một nhóm'},
+  {id:'group-schedule',name:'Lịch trình',desc:'Lập lịch lặp cho chiến dịch nhóm.',target:'Tên chiến dịch cần lập lịch, mỗi dòng một mục'},
+  {id:'group-public',name:'Rà soát người đã tương tác công khai',desc:'Lọc người đã tự nhắn/tương tác công khai trong nhóm.',target:'Nhật ký tương tác: Tên | nội dung, mỗi dòng một lượt'},
+  {id:'group-tag',name:'Quản lý Tag',desc:'Gắn nhãn phân loại nhóm/thành viên.',target:'Tên tag hoặc đối tượng cần gắn tag, mỗi dòng một mục'},
+  {id:'group-template',name:'Mẫu tin nhắn',desc:'Lưu mẫu tin nhóm có biến {name}, {full_name}.',target:'Tên mẫu, mỗi dòng một mẫu'}
+ ]
+};
+let currentSection='account',currentProject=null,currentQueue=JSON.parse(localStorage.getItem('zaloweb-desktop-queue')||'null');
+function showSection(name){
+ currentSection=name;
+ document.querySelectorAll('[data-section]').forEach(el=>el.hidden=el.dataset.section!==name);
+ $('projectScreen').hidden=true;
+ document.querySelectorAll('[data-menu]').forEach(b=>b.classList.toggle('secondary',b.dataset.menu!==name));
+}
+document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>showSection(b.dataset.menu));
+function renderProjects(){
+ for(const [section,el] of [['friends','friendProjects'],['groups','groupProjects']]){
+  $(el).innerHTML=PROJECTS[section].map(pr=>`<div class="projectCard"><span class="badge ${pr.main?'':'proposed'}">${pr.main?'Dự án chính':'Đề xuất thêm'}</span><h3>${esc(pr.name)}</h3><p class="muted">${esc(pr.desc)}</p><button data-project="${section}:${pr.id}">Mở dự án</button></div>`).join('');
+ }
+ document.querySelectorAll('[data-project]').forEach(b=>b.onclick=()=>{const [section,id]=b.dataset.project.split(':');openProject(section,id)});
+}
+function openProject(section,id){
+ currentSection=section;currentProject=PROJECTS[section].find(x=>x.id===id);
+ document.querySelectorAll('[data-section]').forEach(el=>el.hidden=true);
+ $('projectScreen').hidden=false;
+ $('projectTitle').textContent=(section==='friends'?'3. Bạn bè':'4. Nhóm')+' — '+currentProject.name;
+ $('projectDesc').textContent=currentProject.desc+(currentProject.main?'':' (dự án đề xuất thêm dựa trên tool gốc)');
+ $('targetLabel').textContent=currentProject.target;
+ $('campaignName').value=currentProject.name+' '+new Date().toLocaleDateString('vi-VN');
+ const nicks=proxies.flatMap(p=>p.accounts.map(a=>({p,a})));
+ $('campaignNicks').innerHTML=nicks.length?nicks.map(({p,a})=>`<label><input type="checkbox" data-campaign-nick="${a.id}" ${a.logged?'checked':''}> ${esc(a.name)} (${esc(p.name)})</label>`).join(' '):'Chưa có nick. Vào mục 1 thêm proxy và dòng nick trước.';
+ renderQueue();
+ $('projectScreen').scrollIntoView({behavior:'smooth'});
+}
+$('backProjects').onclick=()=>showSection(currentSection);
+function saveQueue(){localStorage.setItem('zaloweb-desktop-queue',JSON.stringify(currentQueue))}
+function renderQueue(){
+ if(!currentQueue){$('queueStatus').textContent='Chưa có hàng đợi.';$('queueRows').innerHTML='';return}
+ const q=currentQueue,done=q.tasks.filter(t=>t.status==='done').length,skip=q.tasks.filter(t=>t.status==='skipped').length,wait=q.tasks.filter(t=>t.status==='waiting').length;
+ $('queueStatus').textContent=`${q.name} · ${q.projectName} · trạng thái ${q.paused?'tạm dừng':'đang chờ xử lý thủ công'} · tổng ${q.tasks.length}, đã xử lý ${done}, bỏ qua ${skip}, còn chờ ${wait}, giới hạn ${q.dailyLimit}/ngày, nghỉ tối thiểu ${q.restSeconds} giây.`;
+ $('queueRows').innerHTML='<table><tr><th>#</th><th>Đối tượng</th><th>Nick</th><th>Nội dung</th><th>Trạng thái</th><th></th></tr>'+q.tasks.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.target)}</td><td>${esc(t.nick)}</td><td>${esc(t.content)}</td><td>${t.status}</td><td>${t.status==='waiting'&&!q.paused?`<button data-copy-task="${i}" class="secondary">Sao chép</button> <button data-done-task="${i}">Đã xử lý</button> <button data-skip-task="${i}" class="secondary">Bỏ qua</button>`:''}</td></tr>`).join('')+'</table>';
+ document.querySelectorAll('[data-copy-task]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(q.tasks[+b.dataset.copyTask].content));
+ document.querySelectorAll('[data-done-task]').forEach(b=>b.onclick=()=>{q.tasks[+b.dataset.doneTask].status='done';saveQueue();renderQueue()});
+ document.querySelectorAll('[data-skip-task]').forEach(b=>b.onclick=()=>{q.tasks[+b.dataset.skipTask].status='skipped';saveQueue();renderQueue()});
+}
+$('createCampaign').onclick=()=>{
+ if(!currentProject)return;
+ let targets=$('campaignTargets').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ if($('dedupeTargets').checked)targets=[...new Set(targets)];
+ const nickIds=[...document.querySelectorAll('[data-campaign-nick]:checked')].map(x=>x.dataset.campaignNick);
+ const nicks=proxies.flatMap(p=>p.accounts).filter(a=>nickIds.includes(a.id));
+ if(!targets.length)return alert('Nhập ít nhất một đối tượng.');
+ if(!nicks.length)return alert('Chọn ít nhất một nick tham gia.');
+ const limit=Math.max(1,+$('dailyLimit').value||50);
+ targets=targets.slice(0,limit);
+ const content=$('campaignContent').value.trim();
+ currentQueue={name:$('campaignName').value.trim()||currentProject.name,projectName:currentProject.name,paused:false,dailyLimit:limit,restSeconds:Math.max(30,+$('restSeconds').value||30),pauseEvery:Math.max(1,+$('pauseEvery').value||10),startAt:$('campaignStart').value,split:$('splitAccounts').checked,
+ tasks:targets.map((target,i)=>({target,nick:$('splitAccounts').checked?nicks[i%nicks.length].name:nicks[0].name,content:content.replaceAll('{name}',target).replaceAll('{full_name}',target),status:'waiting'}))};
+ saveQueue();renderQueue();
+};
+$('pauseCampaign').onclick=()=>{if(currentQueue){currentQueue.paused=!currentQueue.paused;$('pauseCampaign').textContent=currentQueue.paused?'Tiếp tục':'Tạm dừng';saveQueue();renderQueue()}};
+$('cancelCampaign').onclick=()=>{if(currentQueue){currentQueue.tasks.forEach(t=>{if(t.status==='waiting')t.status='skipped'});saveQueue();renderQueue()}};
+renderProjects();
 
 render();
 </script></body></html>

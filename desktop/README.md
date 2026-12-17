@@ -9,3 +9,12 @@ App kiểm tra GitHub Releases của `mrvuvan/ZaloWeb` khi mở và khi bấm **
 ## Chạy lần đầu
 
 Giải nén ZIP, mở `win-unpacked/ZaloWeb.exe`. Các lần sau app tự cập nhật từ GitHub Releases.
+
+## Cấu trúc menu v0.3.0
+
+1. Tài khoản Zalo — proxy, tối đa 6 nick/proxy, QR trong app.
+2. Quản Lý Zalo — chỉ mở một nick.
+3. Bạn bè — dự án chính: Nhắn tin, Mời vào nhóm. Đề xuất thêm: Nhắn tin theo số điện thoại, Kết bạn theo số điện thoại, Kết bạn theo gợi ý, Thu hồi kết bạn, Xóa bạn bè, Lọc người dùng, Backup bạn bè, Quản lý Tag, Mẫu tin nhắn.
+4. Nhóm — dự án chính: Nhắn tin, Kết bạn, Mời vào nhóm. Đề xuất thêm: Tham gia nhóm, Nhắn tin nhóm, Rời nhóm, Lịch trình, Rà soát người đã tương tác công khai, Quản lý Tag, Mẫu tin nhắn.
+
+Mỗi dự án con mở màn hình riêng với khung chiến dịch dùng chung và hàng đợi thủ công/mô phỏng; chưa tự gửi/kết bạn/mời hàng loạt thật.

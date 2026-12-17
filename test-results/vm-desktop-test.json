@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-17T22:26:52.985Z",
+  "date": "2026-12-17T22:48:55.452Z",
   "results": [
     {
       "name": "Electron window created",
@@ -39,7 +39,7 @@
     {
       "name": "Webview created with partition",
       "ok": true,
-      "detail": "{\"partition\":\"persist:zaloweb-1797546405974-17975464060720.2175933241226249\",\"src\":\"https://chat.zalo.me/\"}"
+      "detail": "{\"partition\":\"persist:zaloweb-1797547728058-17975477280760.5566635831882545\",\"src\":\"https://chat.zalo.me/\"}"
     },
     {
       "name": "Webview src chat.zalo.me",
@@ -64,7 +64,7 @@
     {
       "name": "After close, next nick opens with own partition",
       "ok": true,
-      "detail": "{\"partition\":\"persist:zaloweb-1797546405974-17975464060770.9816907602706708\"}"
+      "detail": "{\"partition\":\"persist:zaloweb-1797547728058-17975477280770.9983798218772391\"}"
     },
     {
       "name": "Delete nick row",
@@ -84,9 +84,49 @@
     {
       "name": "Version shown",
       "ok": true,
-      "detail": "Phiên bản 0.2.0"
+      "detail": "Phiên bản 0.3.0"
+    },
+    {
+      "name": "Menu 3 friends projects",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Open friend project screen",
+      "ok": true,
+      "detail": "{\"hidden\":false,\"title\":\"3. Bạn bè — Nhắn tin\",\"nicks\":5}"
+    },
+    {
+      "name": "Create manual queue dedupe split",
+      "ok": true,
+      "detail": "[{\"target\":\"An\",\"nick\":\"Nick 01\",\"content\":\"Xin chào An\",\"status\":\"waiting\"},{\"target\":\"Bình\",\"nick\":\"Nick 02\",\"content\":\"Xin chào Bình\",\"status\":\"waiting\"}]"
+    },
+    {
+      "name": "Mark queue task done",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Back to friend projects",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Menu 4 group projects",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Open group project screen",
+      "ok": true,
+      "detail": "4. Nhóm — Kết bạn"
+    },
+    {
+      "name": "Back to account menu",
+      "ok": true,
+      "detail": ""
     }
   ],
-  "passed": 17,
+  "passed": 25,
   "failed": 0
 }
