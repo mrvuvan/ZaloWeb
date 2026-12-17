@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-17T23:00:16.056Z",
+  "date": "2026-12-17T23:33:43.291Z",
   "results": [
     {
       "name": "Electron window created",
@@ -39,7 +39,7 @@
     {
       "name": "Webview created with partition",
       "ok": true,
-      "detail": "{\"partition\":\"persist:zaloweb-1797548405737-17975484057530.40157401111471946\",\"src\":\"https://chat.zalo.me/\"}"
+      "detail": "{\"partition\":\"persist:zaloweb-1797550413120-17975504132110.4651141250947701\",\"src\":\"https://chat.zalo.me/\"}"
     },
     {
       "name": "Webview src chat.zalo.me",
@@ -64,7 +64,7 @@
     {
       "name": "After close, next nick opens with own partition",
       "ok": true,
-      "detail": "{\"partition\":\"persist:zaloweb-1797548405737-17975484057540.3900486711796134\"}"
+      "detail": "{\"partition\":\"persist:zaloweb-1797550413120-17975504132110.92007444604323\"}"
     },
     {
       "name": "Delete nick row",
@@ -84,70 +84,65 @@
     {
       "name": "Version shown",
       "ok": true,
-      "detail": "Phiên bản 0.4.0"
+      "detail": "Phiên bản 0.5.0"
     },
     {
-      "name": "Menu 3 friends projects",
+      "name": "Menu 3 friends add campaign",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "Open friend project screen",
+      "name": "Open friend add-campaign screen",
       "ok": true,
       "detail": "{\"hidden\":false,\"title\":\"3. Bạn bè — Nhắn tin\",\"nicks\":5}"
     },
     {
-      "name": "Create manual queue dedupe split",
+      "name": "Add friend campaign to manager dedupe split",
       "ok": true,
-      "detail": "[{\"target\":\"An\",\"nick\":\"Nick 01\",\"content\":\"Xin chào An\",\"status\":\"waiting\"},{\"target\":\"Bình\",\"nick\":\"Nick 02\",\"content\":\"Xin chào Bình\",\"status\":\"waiting\"}]"
+      "detail": "[[\"Bạn bè 23h59\",\"23:59\"]]"
     },
     {
-      "name": "Mark queue task done",
+      "name": "Future time status waiting",
       "ok": true,
-      "detail": ""
+      "detail": "\tChiến dịch\tMục / dự án\tNick\tTiến độ\tGiới hạn ngày\tGiờ bắt đầu hàng ngày\tGiãn cách hành động (giây)\tTrạng thái hôm nay\tThao tác\n\tBạn bè 23h59\n2026-12-17 → 2026-12-17\tBạn bè / Nhắn tin\tNick 01, Nick 02\t0 xong · 0 bỏ qua · 2 còn lại / 2\t0/50 (2026-12-17)\t Hàng ngày \ttừ  đến \tChờ giờ\tChạy luôn hôm nay "
     },
     {
-      "name": "Back to friend projects",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "Menu 4 group projects",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "Open group project screen",
-      "ok": true,
-      "detail": "4. Nhóm — Kết bạn"
-    },
-    {
-      "name": "Back to account menu",
+      "name": "Menu 4 groups add campaign",
       "ok": true,
       "detail": ""
     },
     {
       "name": "Campaigns saved from friends+groups",
       "ok": true,
-      "detail": "[[\"Nhắn tin 17/12/2026\",\"friends\",\"waiting\"],[\"Nhóm hằng ngày\",\"groups\",\"waiting\"]]"
+      "detail": "[[\"Bạn bè 23h59\",\"friends\",\"23:59\"],[\"Nhóm hằng ngày\",\"groups\",\"23:58\"]]"
     },
     {
-      "name": "Campaigns persist after reload in menu 5",
+      "name": "Run always today selected",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "Run selected campaign",
+      "name": "Manager edits action spacing queue respects it",
+      "ok": true,
+      "detail": "[0,45]"
+    },
+    {
+      "name": "Overdue reminder on reopen no auto run",
+      "ok": true,
+      "detail": "Nhắc quá giờ: 2 chiến dịch đã qua giờ bắt đầu hôm nay nhưng chưa chạy (PC/app có thể đã tắt). Không tự chạy bù.\nBạn bè 23h59 — giờ đặt 00:00 Bật chạy thủ công ngay Bỏ qua hôm nay\nNhóm hằng ngày — giờ đặt 00:00 Bật chạy thủ công ngay Bỏ qua hôm nay"
+    },
+    {
+      "name": "Overdue manual run",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Overdue skip today",
       "ok": true,
       "detail": ""
     },
     {
       "name": "Pause selected all campaigns",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "Run all campaigns",
       "ok": true,
       "detail": ""
     },
@@ -162,11 +157,11 @@
       "detail": ""
     },
     {
-      "name": "Daily reset keeps history",
+      "name": "Next day reset keeps history and time",
       "ok": true,
-      "detail": "[{\"date\":\"2026-12-17\",\"at\":\"2026-12-17T23:00:13.436Z\",\"note\":\"Tạo chiến dịch\"},{\"date\":\"2026-12-17\",\"at\":\"2026-12-17T23:00:13.659Z\",\"note\":\"Chạy tiếp\"},{\"date\":\"2026-12-17\",\"at\":\"2026-12-17T23:00:14.754Z\",\"note\":\"Chạy tiếp\"},{\"date\":\"2000-01-01\",\"done\":9,\"note\":\"Reset giới hạn ngày\"},{\"date\":\"2026-12-17\",\"at\":\"2026-12-17T23:00:14.952Z\",\"note\":\"Chạy tiếp\"}]"
+      "detail": "[{\"date\":\"2026-12-17\",\"at\":\"2026-12-17T23:33:40.508Z\",\"note\":\"Tạo chiến dịch\"},{\"date\":\"2026-12-17\",\"at\":\"2026-12-17T23:33:41.997Z\",\"note\":\"Bỏ qua hôm nay sau nhắc quá giờ\"},{\"date\":\"2000-01-01\",\"done\":9,\"note\":\"Reset giới hạn ngày\"}]"
     }
   ],
-  "passed": 33,
+  "passed": 32,
   "failed": 0
 }
