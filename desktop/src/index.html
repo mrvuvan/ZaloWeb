@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>ZaloWeb Desktop</title>
+<style>body{font-family:Arial,sans-serif;margin:0;background:#eef3f8;color:#172033}header{background:#062b55;color:white;padding:16px 22px}main{padding:18px}.card{background:white;border-radius:12px;padding:16px;margin-bottom:16px}input,select,button{padding:9px;margin:4px}button{background:#1266d6;color:white;border:0;border-radius:7px;cursor:pointer}.secondary{background:#e8eef7;color:#172033}webview{width:100%;height:720px;background:white;border:1px solid #cbd5e1;border-radius:10px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e5eaf1;padding:8px;text-align:left}</style></head>
+<body><header><h1>ZALOWEB DESKTOP</h1><div>1. Tài khoản Zalo · 2. Quản Lý Zalo</div></header><main>
+<section class="card"><h2>1. TÀI KHOẢN ZALO — PROXY VÀ ĐĂNG NHẬP NICK</h2>
+<input id="proxyName" placeholder="Tên proxy" value="Proxy 01">
+<select id="protocol"><option>HTTP</option><option>SOCKS5</option></select>
+<input id="host" placeholder="Host">
+<input id="port" type="number" placeholder="Port">
+<input id="username" placeholder="Username">
+<input id="password" type="password" placeholder="Password">
+<button id="addProxy">Thêm Proxy</button>
+<div id="proxyList"></div>
+<h3 id="detailTitle">Chọn một proxy</h3><div id="nickRows"></div>
+<button id="addNick" disabled>＋ Thêm dòng nick</button>
+</section>
+<section class="card"><h2>2. QUẢN LÝ ZALO</h2><div id="manageList"></div></section>
+<section class="card" id="webviewCard" hidden><div style="display:flex;justify-content:space-between"><h2 id="webviewTitle"></h2><button id="closeWebview">Đóng nick này</button></div><webview id="zaloView" src="about:blank" allowpopups></webview></section>
+</main>
+<script>
+let proxies=JSON.parse(localStorage.getItem('zaloweb-desktop-proxies')||'[]');
+let selectedId=proxies[0]?.id||null, openAccountId=null;
+const $=id=>document.getElementById(id);
+const save=()=>localStorage.setItem('zaloweb-desktop-proxies',JSON.stringify(proxies));
+const selected=()=>proxies.find(p=>p.id===selectedId);
+function render(){
+ $('proxyList').innerHTML=proxies.length?'<table><tr><th>Tên</th><th>Proxy</th><th>Nick</th><th></th></tr>'+proxies.map(p=>`<tr><td>${p.name}</td><td>${p.protocol}://${p.username?p.username+'@':''}${p.host}:${p.port}</td><td>${p.accounts.length}/6</td><td><button data-select="${p.id}">Chọn proxy</button></td></tr>`).join('')+'</table>':'Chưa có proxy.';
+ document.querySelectorAll('[data-select]').forEach(b=>b.onclick=()=>{selectedId=b.dataset.select;render()});
+ const p=selected();$('addNick').disabled=!p||p.accounts.length>=6;
+ $('detailTitle').textContent=p?`Đăng nhập nick trong ${p.name}`:'Chọn một proxy';
+ $('nickRows').innerHTML=p&&p.accounts.length?'<table><tr><th>Dòng</th><th>Tên nick</th><th>Trạng thái</th><th>Thao tác</th></tr>'+p.accounts.map((a,i)=>`<tr><td>${i+1}</td><td><input value="${a.name}" data-name="${a.id}"></td><td>${a.logged?'Đã đăng nhập':'Chưa đăng nhập'}</td><td><button data-login="${a.id}">Đăng nhập trong app</button> <button class="secondary" data-confirm="${a.id}">Đã đăng nhập</button></td></tr>`).join('')+'</table>':'Chưa có nick.';
+ if(p){
+  document.querySelectorAll('[data-name]').forEach(x=>x.oninput=()=>{p.accounts.find(a=>a.id===x.dataset.name).name=x.value;save();renderManage()});
+  document.querySelectorAll('[data-login]').forEach(b=>b.onclick=()=>openNick(p,p.accounts.find(a=>a.id===b.dataset.login)));
+  document.querySelectorAll('[data-confirm]').forEach(b=>b.onclick=()=>{const a=p.accounts.find(x=>x.id===b.dataset.confirm);a.logged=!a.logged;save();render()});
+ }
+ renderManage();
+}
+function renderManage(){
+ const rows=proxies.flatMap(p=>p.accounts.filter(a=>a.logged).map(a=>({p,a})));
+ $('manageList').innerHTML=rows.length?rows.map(({p,a})=>`<p><b>${a.name}</b> — ${p.name} <button data-open="${a.id}" ${openAccountId?'disabled':''}>Mở Zalo trong app</button></p>`).join(''):'Chưa có nick đã đăng nhập.';
+ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const r=rows.find(x=>x.a.id===b.dataset.open);openNick(r.p,r.a)});
+}
+async function openNick(p,a){
+ if(openAccountId)return alert('Chỉ mở một nick tại một thời điểm. Hãy đóng nick hiện tại trước.');
+ const password=prompt('Nhập password proxy cho phiên này (không lưu):','')||'';
+ const {partition}=await window.zaloweb.setProxy({...p,password,proxyId:p.id,accountId:a.id});
+ openAccountId=a.id;$('webviewTitle').textContent=`${a.name} — ${p.name}`;
+ const view=$('zaloView');view.setAttribute('partition',partition);view.src='https://chat.zalo.me/';
+ $('webviewCard').hidden=false;renderManage();$('webviewCard').scrollIntoView({behavior:'smooth'});
+}
+$('addProxy').onclick=()=>{
+ const host=$('host').value.trim(),port=+$('port').value;
+ if(!host||port<1||port>65535)return alert('Nhập host và port hợp lệ.');
+ const p={id:Date.now().toString(),name:$('proxyName').value.trim()||'Proxy',protocol:$('protocol').value,host,port,username:$('username').value.trim(),accounts:[]};
+ proxies.push(p);selectedId=p.id;$('password').value='';save();render();
+};
+$('addNick').onclick=()=>{const p=selected();if(!p||p.accounts.length>=6)return;p.accounts.push({id:Date.now().toString()+Math.random(),name:'Nick '+String(p.accounts.length+1).padStart(2,'0'),logged:false});save();render()};
+$('closeWebview').onclick=()=>{openAccountId=null;$('zaloView').src='about:blank';$('webviewCard').hidden=true;renderManage()};
+render();
+</script></body></html>
