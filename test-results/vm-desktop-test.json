@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-17T22:26:52.985Z",
+  "results": [
+    {
+      "name": "Electron window created",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Add HTTP proxy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Proxy password not saved",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Bulk import 3 formats",
+      "ok": true,
+      "detail": "[[\"HTTP\",\"proxy1.example.test\",8080,\"user1\"],[\"SOCKS5\",\"proxy2.example.test\",1080,\"\"],[\"SOCKS5\",\"proxy3.example.test\",1081,\"user2\"],[\"SOCKS5\",\"proxy4.example.test\",1082,\"user3\"]]"
+    },
+    {
+      "name": "Bulk SOCKS5 protocol",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Max 6 nicks per proxy",
+      "ok": true,
+      "detail": "6"
+    },
+    {
+      "name": "Manage list shows logged nicks",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Webview created with partition",
+      "ok": true,
+      "detail": "{\"partition\":\"persist:zaloweb-1797546405974-17975464060720.2175933241226249\",\"src\":\"https://chat.zalo.me/\"}"
+    },
+    {
+      "name": "Webview src chat.zalo.me",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Session proxy applied",
+      "ok": true,
+      "detail": "PROXY proxy1.example.test:8080"
+    },
+    {
+      "name": "Manage locks second nick while open",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Open second nick blocked with alert",
+      "ok": true,
+      "detail": "[\"Chỉ mở một nick tại một thời điểm. Hãy đóng nick hiện tại trước.\"]"
+    },
+    {
+      "name": "After close, next nick opens with own partition",
+      "ok": true,
+      "detail": "{\"partition\":\"persist:zaloweb-1797546405974-17975464060770.9816907602706708\"}"
+    },
+    {
+      "name": "Delete nick row",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Delete proxy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Check update button responds",
+      "ok": true,
+      "detail": "Chưa kiểm tra được cập nhật: Error invoking remote method 'check-update': TypeError: fetch failed"
+    },
+    {
+      "name": "Version shown",
+      "ok": true,
+      "detail": "Phiên bản 0.2.0"
+    }
+  ],
+  "passed": 17,
+  "failed": 0
+}
