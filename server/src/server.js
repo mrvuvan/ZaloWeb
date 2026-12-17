@@ -45,32 +45,45 @@ async function createSession(input) {
   const chromium = await loadChromium();
   const profileDir = path.join(DATA_DIR, 'profiles', id);
   fs.mkdirSync(profileDir, { recursive: true });
-  const context = await chromium.launchPersistentContext(profileDir, {
+  const launchOptions = {
     headless: process.env.ZALOWEB_HEADLESS !== '0',
     viewport: { width: 560, height: 820 },
-    proxy: {
-      server: proxyServer(config.proxy),
-      username: config.proxy.username || undefined,
-      password: config.proxy.password || undefined
-    }
-  });
+    args: ['--disable-dev-shm-usage', '--no-sandbox']
+  };
+  if (config.proxy) launchOptions.proxy = {
+    server: proxyServer(config.proxy),
+    username: config.proxy.username || undefined,
+    password: config.proxy.password || undefined
+  };
+  const context = await chromium.launchPersistentContext(profileDir, launchOptions);
   const page = context.pages()[0] || await context.newPage();
-  await page.goto('https://chat.zalo.me/', { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(1500);
-  const session = { id, context, page, createdAt: new Date().toISOString(), expiresAt: Date.now() + SESSION_TTL_MS };
+  const session = { id, context, page, state: 'starting', error: '', createdAt: new Date().toISOString(), expiresAt: Date.now() + SESSION_TTL_MS };
+  session.ready = (async () => {
+    try {
+      await page.goto('https://chat.zalo.me/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+      await page.waitForTimeout(1500);
+      session.state = 'ready';
+    } catch (error) {
+      session.state = 'error';
+      session.error = error.message;
+    }
+  })();
   session.timer = setTimeout(async () => { sessions.delete(id); await context.close().catch(() => {}); }, SESSION_TTL_MS);
   if (session.timer.unref) session.timer.unref();
   sessions.set(id, session);
   return session;
 }
 async function sessionStatus(session) {
+  if (session.state === 'starting') return { id: session.id, state: 'starting', hasQr: false, createdAt: session.createdAt, expiresAt: new Date(session.expiresAt).toISOString() };
+  if (session.state === 'error') return { id: session.id, state: 'error', hasQr: false, error: session.error, createdAt: session.createdAt, expiresAt: new Date(session.expiresAt).toISOString() };
   const text = await session.page.evaluate(() => document.body ? document.body.innerText.slice(0, 4000) : '').catch(() => '');
   const hasQr = await session.page.evaluate(() => /quét mã|qr/i.test(document.body ? document.body.innerText : '') || !!document.querySelector('canvas, img[src*="qr"], img[alt*="QR"]')).catch(() => false);
   const state = classifyStatus({ url: session.page.url(), text, hasQr });
   return { id: session.id, state, hasQr, createdAt: session.createdAt, expiresAt: new Date(session.expiresAt).toISOString() };
 }
 async function qrImage(session) {
+  if (session.state !== 'ready') return null;
   await session.page.waitForLoadState('domcontentloaded', { timeout: 10000 }).catch(() => {});
   const box = await session.page.evaluate(() => {
     const els = [...document.querySelectorAll('canvas, img')].map(el => { const r = el.getBoundingClientRect(); return { x:r.x,y:r.y,width:r.width,height:r.height }; }).filter(r => r.width >= 120 && r.height >= 120 && r.width <= 420 && r.height <= 420);
@@ -86,6 +99,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/health') return sendJson(req, res, 200, { ok: true, service: 'zaloweb-server', sessions: sessions.size });
     if (url.pathname === '/' || url.pathname === '/index.html') {
       const file = path.join(__dirname, '..', '..', 'index.html');
+      if (!fs.existsSync(file)) return sendJson(req, res, 200, { ok: true, service: 'zaloweb-server', sessions: sessions.size });
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(fs.readFileSync(file));
     }

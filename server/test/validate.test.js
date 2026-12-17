@@ -10,3 +10,8 @@ test('validate SOCKS5 proxy', () => {
   assert.equal(proxyServer(x.proxy), 'socks5://proxy.example.com:1080');
 });
 test('reject bad port', () => assert.throws(() => validateSessionInput({proxyId:'p',accountId:'a',proxy:{host:'h',port:99999}})));
+
+test('allow no proxy for local proof', () => {
+  const x = validateSessionInput({proxyId:'p1',accountId:'a1',proxy:{}});
+  assert.equal(x.proxy, null);
+});
