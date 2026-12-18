@@ -1,6 +1,6 @@
 {
-  "version": "0.5.22",
+  "version": "0.5.23",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "8cedbc5a7a7ecdec4995ee73a481aecb1f523c8a23eca8287f1874b4f672b340",
-  "notes": "Sua Tai thanh vien tuong tac theo goi loi v0.5.21: bam chuot that qua webview thay click tong hop khong mo duoc Danh ba/khung chat, o tim kiem chat hon, chan doan ung vien tieu de khung chat."
+  "appAsarSha256": "c425255780dceecb4a27793553bc0fb7378758462562fbed4836943d3bceb288",
+  "notes": "Sua goi loi v0.5.22: khung Zalo an o muc 2 lam toa do 0,0, hien overlay khi tai; thu tai toan bo thanh vien hien thi tu thong tin nhom truoc roi loc tuong tac."
 }
