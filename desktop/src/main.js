@@ -4,6 +4,9 @@ const { checkForUpdate, downloadAndStage, applyUpdate } = require('./updater');
 const { testProxy, cleanHost } = require('./proxy-test');
 
 let mainWindow;
+// UA Chrome desktop thuan: UA mac dinh cua Electron chua chu 'Electron' khien
+// chat.zalo.me hien trang gioi thieu 'Tai Zalo PC' thay vi ma QR dang nhap.
+const CHROME_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const proxyCredentials = new Map();
 
 function createWindow() {
@@ -17,6 +20,16 @@ function createWindow() {
       nodeIntegration: false,
       webviewTag: true
     }
+  });
+  mainWindow.webContents.setUserAgent(CHROME_UA);
+  // Popup cua webview (nut 'Dung ban web'...) mo ngay trong cung webview/phien proxy,
+  // khong mo cua so Electron roi.
+  mainWindow.webContents.on('did-attach-webview', (_e, guest) => {
+    guest.setUserAgent(CHROME_UA);
+    guest.setWindowOpenHandler(({ url }) => {
+      if (/^https?:\/\//i.test(url)) guest.loadURL(url);
+      return { action: 'deny' };
+    });
   });
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
 }
@@ -36,6 +49,7 @@ ipcMain.handle('set-proxy', async (_event, config) => {
   const proxyRules = config.protocol === 'SOCKS5'
     ? `socks5://${host}:${port}`
     : `http=${host}:${port};https=${host}:${port}`;
+  ses.setUserAgent(CHROME_UA);
   await ses.setProxy({ proxyRules, proxyBypassRules: '<-loopback>' });
   try { await ses.closeAllConnections(); } catch (e) {}
   proxyCredentials.set(partition, {
