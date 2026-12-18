@@ -1,6 +1,6 @@
 {
-  "version": "0.5.10",
+  "version": "0.5.11",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "00cebc9a1eb24300afa7f29ecc198a9cfb8f833b58a9be01664f3723ac8c1d3f",
-  "notes": "Sua loi Tai nhom: script doc hoi thoai bi throw do ky tu xuong dong trong regex; boc loi tieng Viet va thu lai khi trang tai xong."
+  "appAsarSha256": "fa210b5405149a70b8d74989822bb56f5d3c277fb4a8ebd5124031841433bdc2",
+  "notes": "Tai nhom/ban be/thanh vien: cuon nap toan bo danh sach o moi tac vu, khong chi phan dang hien; thanh vien tuong tac mac dinh tat ca, bo phan manh loc."
 }
