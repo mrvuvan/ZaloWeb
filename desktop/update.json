@@ -1,6 +1,6 @@
 {
-  "version": "0.5.31",
+  "version": "0.5.32",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "d79e22e1618f2f9114e2e76a0bac08b66a02a70f5de2152d36da68d36d49b0e9",
-  "notes": "Quet link nhom khong bat Zalo may tinh: chan deep-link/mo ung dung ngoai, nut Quet link nhom bat dung ten nhom trong khung nick roi quay ve chat.zalo.me mo dung nhom; tai thanh vien tuong tac nhom tu link mo lai bang link, doc nguoi gui that loai mention/hashtag."
+  "appAsarSha256": "68c00287d3fc6c11bc5f15cf44209259e66772db59963a9404042a44db746b83",
+  "notes": "Loc thanh vien la LOAI TRU (Ban be/Quan tri vien/Khach cu/Khach moi/Thanh vien thuong) phan loai that; quet tuong tac + quet nhom chay nen toan bo co tien do X/ky vong; quet moi luon quet lai thay ket qua cu, loi khong tra nhom cu, chi giu lua chon link moi."
 }
