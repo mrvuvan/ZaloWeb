@@ -1,6 +1,6 @@
 {
-  "version": "0.5.43",
+  "version": "0.5.44",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "8d2d6b653681a8f598aceda7507816efe76e3e8f914f82333fa1fb4f4de1909f",
-  "notes": "Giao dien Lam Zalo PC: header navy, muc 1 hai cot Ket noi/nick, muc 2 chon mot nick, muc 3/4 the Thuong dung/Cong cu khac, form/bang/nut/chi tiet chien dich dong nhat; giu luong thu cong mot cham v0.5.42."
+  "appAsarSha256": "5821777bd607db0a6ba5bb76f10be7ceafe9b1cae85398e88773b70738300baa",
+  "notes": "Don gian hoa: bo Quan ly chien dich; nut Tai va tao hanh dong quet ngam, thay nguoi tuong tac nao tao ngay hanh dong nhap (loai trung/mention), quet xong bo tich/chon thu cong roi bam Gui hanh dong; chuan bi/mo dung nguoi chay ngam, chi hien khung Zalo khi can bam nut cuoi hoac Kiem tra bao mat/QR; khoa 50 luot/ngay/nick."
 }
