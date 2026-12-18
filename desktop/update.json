@@ -1,6 +1,6 @@
 {
-  "version": "0.5.29",
+  "version": "0.5.30",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "a4e6c4c1468ad6c3a8ffe56fe3664207da34aba153f365e0ec474638f9a0863d",
-  "notes": "Sua tai danh sach nhom chi hien 30/132 (anh that v0.5.28): quet maxScroll dong khi danh sach nap theo dot, dung o day cho nap dot moi, buoc cuon nho, cho render lau qua proxy, tu quet toi 6 luot khi con thieu, tien do X/132, khung cuon chon theo quang cuon lon nhat."
+  "appAsarSha256": "69b434ea434e883f4b77a90e4475ebd523fcaa08b922fda3a68d3a1993d27940",
+  "notes": "Ten chien dich nhap/go/luu nhap ben + doi ten trong Quan ly chien dich; dan link nhom zalo.me/g la duong chinh: mo dung nhom bang nick da dang nhap, add vao danh sach chon san de tai thanh vien tuong tac, luu ben nhom tu link."
 }

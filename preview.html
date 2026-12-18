@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><title>ZaloWeb Desktop</title>
-<style>body{font-family:Arial,sans-serif;margin:0;background:#eef3f8;color:#172033}header{background:#062b55;color:white;padding:10px 22px;position:sticky;top:0;z-index:1000;box-shadow:0 2px 10px rgba(0,0,0,.25)}header h1{font-size:18px;margin:0 0 8px}#mainMenu{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#mainMenu .spacer{flex:1}main{padding:18px}.card{background:white;border-radius:12px;padding:16px;margin-bottom:16px}input,select,button{padding:9px;margin:4px}button{background:#1266d6;color:white;border:0;border-radius:7px;cursor:pointer}.secondary{background:#e8eef7;color:#172033}webview{width:100%;height:720px;background:white;border:1px solid #cbd5e1;border-radius:10px}table{width:100%;border-collapse:collapse}.projectGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.projectCard{border:1px solid #dbe4f0;border-radius:10px;padding:14px;background:#f8fbff}.badge{display:inline-block;padding:2px 8px;border-radius:99px;background:#1266d6;color:white;font-size:12px}.badge.proposed{background:#f59e0b}.formGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.formGrid label{display:flex;flex-direction:column;gap:4px}.muted{color:#5b6b82}.twoPane{display:grid;grid-template-columns:1fr 2fr;gap:16px;align-items:start}.pane{border:1px solid #dbe4f0;border-radius:10px;padding:14px;background:#f8fbff}.pane h3{margin-top:0}.targetList{max-height:360px;overflow:auto;background:white;border:1px solid #dbe4f0;border-radius:8px;padding:8px}@media(max-width:900px){.twoPane{grid-template-columns:1fr}}td,th{border-bottom:1px solid #e5eaf1;padding:8px;text-align:left}.tagChip{display:inline-block;padding:2px 8px;border-radius:99px;color:white;font-size:12px;margin:2px}.tagChip button{background:transparent;padding:0 2px;margin:0;font-size:12px}.req{color:#d92d20;font-weight:bold}textarea{padding:9px;margin:4px;font-family:Arial,sans-serif}</style></head>
+<style>body{font-family:Arial,sans-serif;margin:0;background:#eef3f8;color:#172033}header{background:#062b55;color:white;padding:10px 22px;position:sticky;top:0;z-index:1000;box-shadow:0 2px 10px rgba(0,0,0,.25)}header h1{font-size:18px;margin:0 0 8px}#mainMenu{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#mainMenu .spacer{flex:1}main{padding:18px}.card{background:white;border-radius:12px;padding:16px;margin-bottom:16px}input,select,button{padding:9px;margin:4px}button{background:#1266d6;color:white;border:0;border-radius:7px;cursor:pointer}.secondary{background:#e8eef7;color:#172033}webview{width:100%;height:720px;background:white;border:1px solid #cbd5e1;border-radius:10px}table{width:100%;border-collapse:collapse}.projectGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.projectCard{border:1px solid #dbe4f0;border-radius:10px;padding:14px;background:#f8fbff}.badge{display:inline-block;padding:2px 8px;border-radius:99px;background:#1266d6;color:white;font-size:12px}.badge.proposed{background:#f59e0b}.formGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.formGrid label{display:flex;flex-direction:column;gap:4px}.muted{color:#5b6b82}.twoPane{display:grid;grid-template-columns:1fr 2fr;gap:16px;align-items:start}.pane{border:1px solid #dbe4f0;border-radius:10px;padding:14px;background:#f8fbff}.pane h3{margin-top:0}.targetList{max-height:360px;overflow:auto;background:white;border:1px solid #dbe4f0;border-radius:8px;padding:8px}@media(max-width:900px){.twoPane{grid-template-columns:1fr}}td,th{border-bottom:1px solid #e5eaf1;padding:8px;text-align:left}.tagChip{display:inline-block;padding:2px 8px;border-radius:99px;color:white;font-size:12px;margin:2px}.tagChip button{background:transparent;padding:0 2px;margin:0;font-size:12px}.req{color:#d92d20;font-weight:bold}textarea{padding:9px;margin:4px;font-family:Arial,sans-serif}input,textarea,select,.pane,section.card{scroll-margin-top:150px}#campaignName{position:relative;z-index:2;background:white;pointer-events:auto}</style></head>
 <body><header><h1>ZALOWEB DESKTOP</h1><nav id="mainMenu">
 <button data-menu="account">1. Tài khoản Zalo</button>
 <button data-menu="manage" class="secondary">2. Quản Lý Zalo</button>
@@ -34,11 +34,10 @@
 
 <section class="card" data-section="friends" hidden><h2>3. BẠN BÈ — THÊM CHIẾN DỊCH</h2><p>Chọn dự án để thêm chiến dịch vào Quản lý chiến dịch. Giờ chạy được quyết định tại Quản lý chiến dịch.</p><div id="friendProjects" class="projectGrid"></div></section>
 <section class="card" data-section="groups" hidden><h2>4. NHÓM — THÊM CHIẾN DỊCH</h2><p>Chọn dự án để thêm chiến dịch vào Quản lý chiến dịch. Giờ chạy được quyết định tại Quản lý chiến dịch. Chỉ dùng danh sách được quyền xem; không bóc thành viên ẩn.</p><div id="groupProjects" class="projectGrid"></div></section>
-<section class="card" data-section="linkload" hidden><h2>5. LOAD NHÓM THEO LINK <span class="badge proposed">Phát triển sau</span></h2>
+<section class="card" data-section="linkload" hidden><h2>5. LOAD NHÓM THEO LINK</h2>
 <div class="pane" style="text-align:center;padding:36px 18px">
-<p style="font-size:18px"><b>Khung chờ — phát triển sau</b></p>
-<p class="muted">Mục này dành riêng cho Load nhóm theo link trong giai đoạn sau. Hiện chưa làm chức năng: chưa có ô nhập link, chưa tải thành viên theo link.</p>
-<p class="muted">Hiện tại dùng mục 3. Bạn bè / 4. Nhóm với nick đã tham gia nhóm và tải thành viên tương tác.</p>
+<p style="font-size:18px"><b>Dán link nhóm là đường chính, dễ dùng nhất</b></p>
+<p class="muted">Vào mục <b>4. Nhóm</b> → dự án Nhắn tin/Kết bạn/Mời vào nhóm → ô <b>Dán link nhóm</b> ở đầu Danh sách nhóm: dán link dạng https://zalo.me/g/… rồi bấm <b>Thêm nhóm từ link</b>. App mở đúng nhóm bằng nick đã đăng nhập, thêm nhóm vào danh sách và chọn sẵn để Tải thành viên tương tác. Chỉ nhóm nick mở được; không bóc thành viên ẩn.</p>
 </div></section>
 <section class="card" data-section="campaigns" hidden><h2>QUẢN LÝ CHIẾN DỊCH</h2>
 <p>Tất cả chiến dịch từ Bạn bè và Nhóm nằm tại đây. Dữ liệu được lưu bền trên PC; mở lại app vẫn còn. Hàng đợi hiện là thủ công/mô phỏng, chưa tự gửi/kết bạn/mời hàng loạt thật.</p>
@@ -58,7 +57,7 @@
 <p><b>Hoạt động thật:</b> Tải nhóm/bạn bè từ phiên nick đã đăng nhập, lọc/chọn/thêm vào chiến dịch, nhiều mẫu quay vòng, Tag/Mẫu tin, Quản lý chiến dịch. <b>Đọc thành viên tương tác</b> từ tin nhắn hiển thị trong nhóm nick đã tham gia (mặc định tất cả). <b>Còn mô phỏng:</b> hàng đợi gửi/kết bạn/mời (thủ công, chưa tự gửi hàng loạt thật). Chỉ dùng danh sách được quyền xem/tương tác công khai; không bóc thành viên ẩn.</p>
 <div class="twoPane">
 <div class="pane" id="leftPane"><h3>Cấu hình chiến dịch</h3>
-<label>Tên chiến dịch<br><input id="campaignName" style="width:94%"></label>
+<label>Tên chiến dịch<br><input id="campaignName" type="text" autocomplete="off" placeholder="Nhập tên chiến dịch…" style="width:94%"></label><div class="muted" id="campaignNameHint">Gõ tên tại đây, app tự lưu nháp; mở lại dự án vẫn còn tên đã gõ.</div>
 <div id="memberSourceNote"></div>
 <h3>Nội dung tin nhắn — nhiều mẫu quay vòng</h3>
 <p class="muted">Bấm Thêm để nhập nhiều mẫu khác nhau trong cùng chiến dịch. Khi chạy quay vòng luân phiên Mẫu 1 → Mẫu 2 → Mẫu 3 → Mẫu 1, không lặp một mẫu liên tục.</p>
@@ -75,6 +74,10 @@
 <div><input id="nickPhoneFilter" placeholder="Tìm SĐT"> <input id="nickNameFilter" placeholder="Tìm tên nick"> <label><input id="splitAccounts" type="checkbox" checked> Các nick tham gia quay vòng (chia đều)</label></div>
 <div id="campaignNicks"></div></div>
 <p id="loadStatus" class="muted" style="white-space:pre-wrap"></p><details id="loadDiagWrap" hidden><summary>Chẩn đoán tải dữ liệu (kẹt bước nào, khung chat đang thấy gì)</summary><pre id="loadDiag" style="white-space:pre-wrap;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;max-height:260px;overflow:auto;font-size:12px"></pre><button type="button" class="secondary" id="copyDiagBtn">Sao chép chẩn đoán gửi Muse</button> <button type="button" id="packDiagBtn">Đóng gói lỗi gửi Muse</button> <span id="copyDiagStatus" class="muted"></span></details><div class="pane" id="groupPane" style="margin-top:14px" hidden><h3 id="groupPaneTitle">Danh sách nhóm</h3>
+<div class="pane" style="background:#eaf3ff;margin-bottom:12px"><b>⭐ Thêm nhóm bằng link (đường chính, dễ dùng)</b>
+<p class="muted" style="margin:6px 0">Dán link nhóm dạng https://zalo.me/g/… (mỗi dòng một link) rồi bấm Thêm nhóm từ link. App mở đúng nhóm bằng nick đã đăng nhập ở trên, thêm vào danh sách bên dưới và chọn sẵn để Tải thành viên tương tác. Tải danh sách nhóm toàn bộ vẫn giữ ở nút Tải nhóm nếu cần. Chỉ nhóm nick mở được; không bóc thành viên ẩn.</p>
+<textarea id="groupLinkInput" rows="2" style="width:94%" placeholder="Dán link nhóm vào đây, ví dụ https://zalo.me/g/xxxxxxxx"></textarea>
+<div><button id="addGroupLinkBtn">Thêm nhóm từ link</button> <span id="groupLinkStatus" class="muted"></span></div></div>
 <div><input id="groupFilter" placeholder="Tìm tên nhóm (không cần dấu)" style="width:34%"> <button id="groupSearchBtn" class="secondary">Tìm kiếm</button> <button id="groupClearFilter" class="secondary">Xóa lọc</button> <label><input type="checkbox" id="selectAllGroups"> <span id="selectAllGroupsLabel">Chọn tất cả</span></label> <button id="loadMembersBtn" style="float:right">Tải thành viên tương tác</button></div>
 <p id="groupSummary" class="muted" style="margin:8px 0">Chưa tải nhóm. Bấm nút tải ở khối nick để nạp nhóm.</p>
 <div id="groupList" class="targetList" style="max-height:540px">Bấm nút tải ở khối nick để nạp nhóm.</div></div>
@@ -427,8 +430,9 @@ function renderCampaigns(){
  const q=($('campaignSearch')?.value||'').toLowerCase(),sf=$('campaignSectionFilter')?.value||'',st=$('campaignStatusFilter')?.value||'';
  const rows=campaigns.filter(c=>(!sf||c.section===sf)&&(!st||c.status===st)&&(!q||`${c.name} ${c.projectName} ${c.nickNames.join(' ')}`.toLowerCase().includes(q)));
  $('campaignSummary').textContent=`Tổng ${campaigns.length} chiến dịch · đang hiển thị ${rows.length} · chạy lại hàng ngày ${campaigns.filter(c=>c.dailyRepeat).length}`;
- el.innerHTML=rows.length?'<table><tr><th><label><input type="checkbox" id="selectAllCampaignsCheck"> Chọn tất cả</label></th><th>Chiến dịch</th><th>Mục / dự án</th><th>Nick</th><th>Tiến độ</th><th>Giới hạn ngày</th><th>Ngày bắt đầu</th><th>Giờ bắt đầu hàng ngày (giờ:phút)</th><th>Giãn cách hành động (giây)</th><th>Trạng thái hôm nay</th><th>Thao tác</th></tr>'+rows.map(c=>{const pr=campaignProgress(c);return`<tr><td><input type="checkbox" data-campaign-check="${c.id}"></td><td><b>${esc(c.name)}</b><br><span class="muted">${esc(c.createdAt.slice(0,10))} → ${esc(c.updatedAt.slice(0,10))}</span><br><span class="muted">Mẫu quay vòng: ${rotationOrder(c.contents.length)}${nextContentLabel(c)?' · tiếp theo '+nextContentLabel(c):''}</span></td><td>${c.section==='friends'?'Bạn bè':'Nhóm'} / ${esc(c.projectName)}</td><td>${esc(c.nickNames.join(', '))}</td><td>${pr.done} xong · ${pr.skipped} bỏ qua · ${pr.waiting} còn lại / ${c.tasks.length}</td><td>${c.dailyDone||0}/<input type="number" min="1" style="width:64px" data-daily-limit="${c.id}" value="${c.dailyLimit}"> (${esc(c.dailyDate)})</td><td><input type="date" data-start-date="${c.id}" value="${esc(c.startDate)}"></td><td><label><input type="checkbox" data-daily-repeat="${c.id}" ${c.dailyRepeat?'checked':''}> Hàng ngày</label> <input type="time" step="60" data-daily-time="${c.id}" value="${esc(c.dailyTime)}"></td><td>từ <input type="number" min="30" style="width:64px" data-rest-min="${c.id}" value="${c.restMinSeconds}"> đến <input type="number" min="30" style="width:64px" data-rest-max="${c.id}" value="${c.restMaxSeconds}">${c.nextActionAt?'<br><span class="muted">Hành động tiếp theo: '+esc(c.nextActionAt)+'</span>':''}</td><td>${esc(todayStatus(c))}</td><td><button data-run-campaign="${c.id}">Chạy luôn hôm nay</button> <button class="secondary" data-pause-campaign="${c.id}">Tạm dừng</button> <button class="secondary" data-copy-campaign="${c.id}">Sao chép</button> <button class="secondary" data-delete-campaign="${c.id}">Xóa</button></td></tr>`}).join('')+'</table>':'Chưa có chiến dịch. Tạo chiến dịch từ mục Bạn bè hoặc Nhóm.';
+ el.innerHTML=rows.length?'<table><tr><th><label><input type="checkbox" id="selectAllCampaignsCheck"> Chọn tất cả</label></th><th>Chiến dịch</th><th>Mục / dự án</th><th>Nick</th><th>Tiến độ</th><th>Giới hạn ngày</th><th>Ngày bắt đầu</th><th>Giờ bắt đầu hàng ngày (giờ:phút)</th><th>Giãn cách hành động (giây)</th><th>Trạng thái hôm nay</th><th>Thao tác</th></tr>'+rows.map(c=>{const pr=campaignProgress(c);return`<tr><td><input type="checkbox" data-campaign-check="${c.id}"></td><td><input type="text" data-campaign-name="${c.id}" value="${esc(c.name)}" title="Đổi tên chiến dịch" style="width:230px;font-weight:bold"><br><span class="muted">${esc(c.createdAt.slice(0,10))} → ${esc(c.updatedAt.slice(0,10))}</span><br><span class="muted">Mẫu quay vòng: ${rotationOrder(c.contents.length)}${nextContentLabel(c)?' · tiếp theo '+nextContentLabel(c):''}</span></td><td>${c.section==='friends'?'Bạn bè':'Nhóm'} / ${esc(c.projectName)}</td><td>${esc(c.nickNames.join(', '))}</td><td>${pr.done} xong · ${pr.skipped} bỏ qua · ${pr.waiting} còn lại / ${c.tasks.length}</td><td>${c.dailyDone||0}/<input type="number" min="1" style="width:64px" data-daily-limit="${c.id}" value="${c.dailyLimit}"> (${esc(c.dailyDate)})</td><td><input type="date" data-start-date="${c.id}" value="${esc(c.startDate)}"></td><td><label><input type="checkbox" data-daily-repeat="${c.id}" ${c.dailyRepeat?'checked':''}> Hàng ngày</label> <input type="time" step="60" data-daily-time="${c.id}" value="${esc(c.dailyTime)}"></td><td>từ <input type="number" min="30" style="width:64px" data-rest-min="${c.id}" value="${c.restMinSeconds}"> đến <input type="number" min="30" style="width:64px" data-rest-max="${c.id}" value="${c.restMaxSeconds}">${c.nextActionAt?'<br><span class="muted">Hành động tiếp theo: '+esc(c.nextActionAt)+'</span>':''}</td><td>${esc(todayStatus(c))}</td><td><button data-run-campaign="${c.id}">Chạy luôn hôm nay</button> <button class="secondary" data-pause-campaign="${c.id}">Tạm dừng</button> <button class="secondary" data-copy-campaign="${c.id}">Sao chép</button> <button class="secondary" data-delete-campaign="${c.id}">Xóa</button></td></tr>`}).join('')+'</table>':'Chưa có chiến dịch. Tạo chiến dịch từ mục Bạn bè hoặc Nhóm.';
  document.querySelectorAll('[data-run-campaign]').forEach(b=>b.onclick=()=>runCampaigns([b.dataset.runCampaign]));
+ document.querySelectorAll('[data-campaign-name]').forEach(x=>x.onchange=()=>{const c=campaigns.find(y=>y.id===x.dataset.campaignName);const v=x.value.trim();if(c&&v){c.name=v;c.updatedAt=new Date().toISOString();saveCampaigns();}renderCampaigns()});
  document.querySelectorAll('[data-pause-campaign]').forEach(b=>b.onclick=()=>{const c=campaigns.find(x=>x.id===b.dataset.pauseCampaign);c.status='paused';c.paused=true;c.updatedAt=new Date().toISOString();saveCampaigns();renderCampaigns()});
  document.querySelectorAll('[data-copy-campaign]').forEach(b=>b.onclick=()=>{const c=JSON.parse(JSON.stringify(campaigns.find(x=>x.id===b.dataset.copyCampaign)));c.id=Date.now().toString()+Math.random();c.name+=' (bản sao)';c.status='waiting';c.paused=false;c.createdAt=c.updatedAt=new Date().toISOString();c.tasks.forEach(t=>t.status='waiting');campaigns.push(normalizeCampaign(c));saveCampaigns();renderCampaigns()});
  document.querySelectorAll('[data-delete-campaign]').forEach(b=>b.onclick=()=>{campaigns=campaigns.filter(x=>x.id!==b.dataset.deleteCampaign);saveCampaigns();renderCampaigns()});
@@ -478,11 +482,12 @@ function openProject(section,id){
  $('projectScreen').hidden=false;
  $('projectTitle').textContent=(section==='friends'?'3. Bạn bè':'4. Nhóm')+' — '+currentProject.name+' — Tạo mới';
  $('projectDesc').textContent=currentProject.desc+(currentProject.main?'':' (dự án đề xuất thêm dựa trên tool gốc)');
- $('campaignName').value=currentProject.name+' '+new Date().toLocaleDateString('vi-VN');
+ $('campaignName').value=localStorage.getItem('zaloweb-campaign-name|'+section+'|'+id)||(currentProject.name+' '+new Date().toLocaleDateString('vi-VN'));
  loadedTargets=[];loadedGroups=[];selectedTargets=new Map();targetPage=1;checkedGroups=new Set();groupLoadInfo=null;
+ try{const savedLinks=JSON.parse(localStorage.getItem('zaloweb-link-groups')||'[]');savedLinks.forEach(g=>{if(g&&g.name&&g.link&&!loadedGroups.some(x=>x.name===g.name)){loadedGroups.push({name:g.name,members:g.members||'—',owner:g.owner||'',category:'Nhóm từ link (thật)',link:g.link,nickId:g.nickId||''});checkedGroups.add(g.name);}});if(loadedGroups.length)groupLoadInfo={nick:loadedGroups[0].owner,expected:0,complete:true,loadedAt:'nhóm từ link đã lưu'};}catch(e){}
  $('campaignTargets').value='';$('targetFilter').value='';$('groupFilter').value='';
  const kind=projectKind();
- $('memberSourceNote').innerHTML=kind==='member'?'<h3>Nguồn thành viên</h3><p class="muted">Tải thành viên tương tác của nhóm nick đã tham gia: chọn nick → Tải nhóm → chọn nhóm → Tải thành viên tương tác.</p>':'';
+ $('memberSourceNote').innerHTML=kind==='member'?'<h3>Nguồn thành viên</h3><p class="muted">Đường chính: chọn nick → dán link nhóm ở đầu Danh sách nhóm → Thêm nhóm từ link (nhóm được chọn sẵn) → Tải thành viên tương tác. Hoặc Tải nhóm toàn bộ rồi tích chọn nhóm.</p>':'';
  $('projectOptions').innerHTML=
   kind==='group-message'?'<label><input id="mentionAll" type="checkbox"> Mention @All</label> <label><input id="dedupeGroups" type="checkbox" checked> Lọc trùng nhóm</label>':
   kind==='group-join'?'<label><input id="joinAll" type="checkbox" checked> Tham gia hết</label> <label><input id="dedupeGroups" type="checkbox" checked> Lọc trùng nhóm</label>':
@@ -510,6 +515,7 @@ function renderCampaignNicks(){
  $('campaignNicks').innerHTML=nicks.length?'<table><tr><th></th><th>SĐT</th><th>Tên nick</th><th>Chiến dịch đang chạy</th></tr>'+nicks.map(({p,a})=>`<tr><td><input type="checkbox" data-campaign-nick="${a.id}" ${a.logged?'checked':''}></td><td>${esc(a.phone||'—')}</td><td>${esc(a.name)} (${esc(p.name)})</td><td>${campaigns.filter(c=>c.nickIds.includes(a.id)&&c.status==='running').length}</td></tr>`).join('')+'</table>':'Chưa có nick. Vào mục 1 thêm proxy và dòng nick trước.';
 }
 $('nickPhoneFilter').oninput=renderCampaignNicks;$('nickNameFilter').oninput=renderCampaignNicks;
+$('campaignName').addEventListener('input',()=>{if(currentProject)localStorage.setItem('zaloweb-campaign-name|'+currentSection+'|'+currentProject.id,$('campaignName').value);});
 $('backProjects').onclick=()=>showSection(currentSection);
 function saveQueue(){localStorage.setItem('zaloweb-desktop-queue',JSON.stringify(currentQueue));syncCurrentCampaign()}
 function renderQueue(){
@@ -1406,6 +1412,79 @@ async function sweepContactsList(view,mode,kind,ctx,onStatus,onProgress,loadT0){
  }
  return {seen,expected,heading,complete:!expected||seen.size>=expected};
 }
+
+// ===== Them nhom bang link (duong chinh de dung, user chot 18/12/2026) =====
+// Link nhom dang https://zalo.me/g/<ma> (hoac /join/): mo bang nick da dang
+// nhap, trang xac nhan hien ten nhom/so thanh vien + nut Tham gia/Nhắn tin.
+// Chi nhom nick mo duoc; khong boc thanh vien an, khong thu vien giao thuc.
+function parseGroupLinks(text){
+ const found=String(text||'').match(/https?:\/\/[^\s"'<>]+/gi)||[];
+ const out=[],bad=[];
+ for(const raw of found){
+  const url=raw.replace(/[),.;]+$/,'');
+  let u=null;try{u=new URL(url)}catch(e){}
+  if(!u||!/(^|\.)zalo\.me$/i.test(u.hostname)){bad.push(url);continue;}
+  if(/^\/\d{9,12}\/?$/.test(u.pathname)){bad.push(url+' (link cá nhân theo SĐT, không phải link nhóm)');continue;}
+  if(!out.includes(url))out.push(url);
+ }
+ return {links:out,bad};
+}
+const GROUP_LINK_PROBE=`(()=>{try{
+ const norm=x=>String(x||'').toLowerCase().replace(/\\s+/g,' ').trim();
+ const badName=/^(zalo|tham gia nhóm|tham gia|join|nhắn tin|chat|mở zalo|đăng nhập|quét mã|thành viên|cộng đồng|nhóm)$/i;
+ let members='';const mAll=(document.body.innerText||'').match(/(\\d[\\d\\.,]*)\\s*(thành viên|thanh vien|members)/i);if(mAll)members=mAll[1];
+ let name='';
+ const heads=[...document.querySelectorAll('h1,h2,h3')].map(el=>(el.innerText||'').trim().split(/\\n+/)[0].trim()).filter(t=>t&&t.length>=2&&t.length<=90&&!badName.test(t));
+ if(heads.length)name=heads[0];
+ if(!name){
+  const cands=[...document.querySelectorAll('div,span,section,header')].filter(el=>{const r=el.getBoundingClientRect();const t=(el.innerText||'').trim();return r.height>=16&&r.height<220&&r.width>=140&&t&&t.length<260&&/thành viên|thanh vien|members/i.test(t);})
+   .sort((a,b)=>{const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();return ra.width*ra.height-rb.width*rb.height});
+  for(const el of cands){const lines=(el.innerText||'').trim().split(/\\n+/).map(x=>x.trim()).filter(Boolean);
+   const first=lines.find(l=>!/thành viên|thanh vien|members/i.test(l)&&!badName.test(l)&&l.length>=2&&l.length<=90);
+   if(first){name=first;break;}}
+ }
+ const composer=!![...document.querySelectorAll('textarea,[contenteditable="true"],[role="textbox"]')].find(el=>{const r=el.getBoundingClientRect();const ph=(el.placeholder||'')+' '+((el.getAttribute&&(el.getAttribute('aria-label')||el.getAttribute('data-placeholder')))||'');return r.width>100&&r.top>window.innerHeight*0.4&&!/tìm kiếm|tim kiem|search/i.test(ph);});
+ const btnTexts=['nhắn tin','gửi tin nhắn','mở trò chuyện','chat','tham gia nhóm','tham gia','join group','join','mở zalo','mở ứng dụng','tiếp tục'];
+ const buttons=[];
+ for(const el of document.querySelectorAll('button,a,div,span,[role="button"]')){
+  const r=el.getBoundingClientRect();if(r.width<40||r.width>420||r.height<20||r.height>90)continue;
+  const t=norm((el.innerText||'').trim().split(/\\n+/)[0]||'');
+  if(btnTexts.includes(t)&&!buttons.some(b=>b.text===t))buttons.push({text:t,click:{x:r.left+r.width/2,y:r.top+r.height/2,w:Math.round(r.width),h:Math.round(r.height)}});
+ }
+ const pending=/đang chờ duyệt|chờ phê duyệt|chờ trưởng nhóm|yêu cầu tham gia đã|pending/i.test(document.body.innerText||'');
+ return {url:location.href,title:document.title,name,members,composer,buttons,pending};
+}catch(e){return {error:String(e&&e.message||e),url:location.href,buttons:[]}}})()`;
+async function openGroupByLink(view,link,onStatus){
+ const say=m=>{if(onStatus)onStatus(m);diagLog(m);};
+ say('Đang mở link nhóm bằng nick đã đăng nhập: '+link);
+ try{view.src=link;}catch(e){throw new Error('Không mở được link nhóm trong khung Zalo: '+e.message);}
+ const t0=Date.now();const clicked=new Set();let last=null;
+ while(Date.now()-t0<50000){
+  await new Promise(r=>setTimeout(r,750));
+  let pr=null;try{pr=await view.executeJavaScript(GROUP_LINK_PROBE,true);}catch(e){if(!clicked.has('__probeErr')){clicked.add('__probeErr');diagLog('Đọc trang link nhóm lỗi: '+e.message);}continue;}
+  if(!pr||pr.error){if(pr&&pr.error&&!clicked.has('__probeErr')){clicked.add('__probeErr');diagLog('Đọc trang link nhóm lỗi: '+pr.error);}continue;}
+  last=pr;
+  if(pr.url&&pr.url.includes('id.zalo.me')&&Date.now()-t0>6000)throw new Error('Phiên nick chưa đăng nhập hoặc đã hết hạn (link chuyển về trang quét QR). Vào mục 1 đăng nhập lại nick này rồi dán link lại.');
+  if(pr.pending)throw new Error('Nhóm "'+(pr.name||'?')+'" cần trưởng/phó duyệt: nick đã gửi yêu cầu tham gia và đang chờ duyệt, chưa vào được để tải thành viên. Khi được duyệt, dán link lại hoặc Tải nhóm.');
+  if(pr.composer&&pr.name){diagLog('Đã mở đúng khung chat nhóm "'+pr.name+'" từ link'+(pr.members?' ('+pr.members+' thành viên)':'')+'.');return {name:pr.name,members:pr.members||'',url:pr.url};}
+  const order=['nhắn tin','gửi tin nhắn','mở trò chuyện','chat','tham gia nhóm','tham gia','join group','join','tiếp tục','mở zalo','mở ứng dụng'];
+  const btn=order.map(t=>(pr.buttons||[]).find(b=>b.text===t&&!clicked.has(t))).find(Boolean);
+  if(btn&&clicked.size<4){
+   clicked.add(btn.text);
+   say('Trang link nhóm "'+(pr.name||'chưa rõ tên')+'" hiện nút "'+btn.text+'" — bấm để vào đúng nhóm…');
+   await realClick(view,btn.click);
+   await new Promise(r=>setTimeout(r,1200));
+   continue;
+  }
+  if(pr.name&&pr.members&&clicked.size>=1&&Date.now()-t0>15000)break;
+ }
+ if(last&&last.name)throw new Error('Đã thấy nhóm "'+last.name+'"'+(last.members?' ('+last.members+' thành viên)':'')+' từ link nhưng nick chưa vào được khung chat (nút thấy: '+((last.buttons||[]).map(b=>b.text).join(', ')||'không có')+', trang: '+String(last.url||'').slice(0,70)+'). Có thể nhóm cần duyệt, link hết hạn hoặc nick chưa tham gia. Bấm Đóng gói lỗi nếu lặp lại.');
+ throw new Error('Mở link nhóm chưa thấy tên nhóm/khung chat sau 50 giây (trang: '+String((last&&last.url)||'chưa rõ').slice(0,70)+', nút thấy: '+(((last&&last.buttons)||[]).map(b=>b.text).join(', ')||'không có')+'). Kiểm tra link còn đúng không rồi thử lại; nếu vẫn vậy bấm Đóng gói lỗi gửi Muse.');
+}
+function saveLinkGroups(){
+ try{const rows=loadedGroups.filter(g=>g.link).map(g=>({name:g.name,members:g.members,owner:g.owner,link:g.link,nickId:g.nickId||''}));
+ localStorage.setItem('zaloweb-link-groups',JSON.stringify(rows));}catch(e){}
+}
 async function scrapeContacts(kind,onStatus,onProgress){
  const sel=selectedCampaignNick();
  const cacheKey=sel?kind+'-strict5|'+sel.p.id+'|'+sel.a.id:null;
@@ -1452,7 +1531,7 @@ $('loadDataBtn').onclick=async()=>{
   $('loadDataBtn').disabled=true;
   try{
    const selNick=selectedCampaignNick();
-   const applyGroups=(nick,items,expected,complete)=>{loadedGroups=items.map(g=>({name:g.name,members:g.members||'—',owner:nick.name,category:'Nhóm của nick (thật)'}));groupLoadInfo={nick:nick.name,expected:expected||(groupLoadInfo&&groupLoadInfo.expected)||0,complete:complete,loadedAt:new Date().toLocaleTimeString('vi-VN')};renderGroupList();};
+   const applyGroups=(nick,items,expected,complete)=>{const linkOnes=loadedGroups.filter(g=>g.link);loadedGroups=items.map(g=>({name:g.name,members:g.members||'—',owner:nick.name,category:'Nhóm của nick (thật)'}));linkOnes.forEach(g=>{if(!loadedGroups.some(x=>x.name===g.name))loadedGroups.unshift(g);});groupLoadInfo={nick:nick.name,expected:expected||(groupLoadInfo&&groupLoadInfo.expected)||0,complete:complete,loadedAt:new Date().toLocaleTimeString('vi-VN')};renderGroupList();};
    if(kind!=='friend'){
     const {nick,items,expected,complete}=await scrapeContacts('groups',m=>status.textContent=m,items=>{if(selNick)applyGroups(selNick.a,items)});
     applyGroups(nick,items,expected,complete);
@@ -1479,9 +1558,42 @@ $('loadDataBtn').onclick=async()=>{
  }
  renderGroupList();renderTargetList();
 };
+
+$('addGroupLinkBtn').onclick=async()=>{
+ const {links,bad}=parseGroupLinks($('groupLinkInput').value);
+ const status=$('loadStatus'),linkStatus=$('groupLinkStatus');
+ if(!links.length){status.textContent='❌ Chưa thấy link nhóm hợp lệ. Dán link dạng https://zalo.me/g/… vào ô trên rồi bấm Thêm nhóm từ link.'+(bad.length?' Link chưa đúng: '+bad.join(' | '):'');return;}
+ $('addGroupLinkBtn').disabled=true;
+ loadGeneration++;
+ diagReset('Thêm nhóm từ link: '+links.join(' | '));
+ status.textContent='Đang mở link nhóm bằng nick đã đăng nhập… (chi tiết ở khung Chẩn đoán tải dữ liệu)';
+ const added=[],failed=[];
+ try{
+  const ctx=await getNickView(m=>status.textContent=m);
+  try{
+   for(const link of links){
+    try{
+     const r=await openGroupByLink(ctx.view,link,m=>status.textContent=m);
+     const entry={name:r.name,members:r.members||'—',owner:ctx.nick.name,category:'Nhóm từ link (thật)',link,nickId:ctx.nick.id};
+     const ix=loadedGroups.findIndex(g=>g.name===r.name||g.link===link);
+     if(ix>=0)loadedGroups[ix]={...loadedGroups[ix],...entry};else loadedGroups.unshift(entry);
+     checkedGroups.add(r.name);added.push(r.name);
+     saveLinkGroups();renderGroupList();
+     diagLog('Đã thêm nhóm "'+r.name+'" từ link vào danh sách và chọn sẵn (nick '+ctx.nick.name+').');
+    }catch(e){failed.push(link+': '+e.message);diagLog('Thêm nhóm từ link thất bại: '+e.message);}
+   }
+   if(!ctx.temp){try{ctx.view.src='https://chat.zalo.me/';await new Promise(r=>setTimeout(r,600));}catch(e){}}
+  }finally{ctx.cleanup()}
+ }catch(e){failed.push(e.message);}
+ $('addGroupLinkBtn').disabled=false;
+ if(added.length&&!failed.length)$('groupLinkInput').value='';
+ renderGroupList();
+ const msg=(added.length?'✅ Đã thêm '+added.length+' nhóm từ link và chọn sẵn: '+added.join(', ')+'. Bấm Tải thành viên tương tác để tải.':'')+(failed.length?' ❌ Chưa thêm được: '+failed.join(' | '):'')+(bad.length?' Link bỏ qua: '+bad.join(' | '):'');
+ status.textContent=msg;if(linkStatus)linkStatus.textContent=msg;
+};
 $('loadMembersBtn').onclick=async()=>{
- const chosen=[...document.querySelectorAll('[data-group-check]:checked')].map(x=>x.dataset.groupCheck);
- if(!chosen.length){$('loadStatus').textContent='❌ Chưa chọn nhóm. Bấm Tải nhóm, tích chọn nhóm thật rồi bấm Tải thành viên tương tác.';return}
+ const chosen=checkedGroups.size?[...checkedGroups]:[...document.querySelectorAll('[data-group-check]:checked')].map(x=>x.dataset.groupCheck);
+ if(!chosen.length){$('loadStatus').textContent='❌ Chưa chọn nhóm. Dán link nhóm rồi bấm Thêm nhóm từ link, hoặc Tải nhóm rồi tích chọn nhóm, sau đó bấm Tải thành viên tương tác.';return}
  $('loadMembersBtn').disabled=true;
  const sel=selectedCampaignNick();
  const cacheKey=sel?'members-nomention|'+sel.p.id+'|'+sel.a.id+'|'+chosen.slice().sort().join('|'):null; // khoa moi: cache cu co the chua mention @ten
@@ -1498,7 +1610,10 @@ $('loadMembersBtn').onclick=async()=>{
    const all=[];let lastDiag=null;
    for(const group of chosen){
     $('loadStatus').textContent='Đang mở nhóm '+group+'…';
-    const opened=await openGroupInView(ctx.view,group,m=>$('loadStatus').textContent=m);
+    const linkEntry=loadedGroups.find(x=>x.name===group&&x.link);
+    let opened=false;
+    if(linkEntry){try{const r=await openGroupByLink(ctx.view,linkEntry.link,m=>$('loadStatus').textContent=m);opened=!!r;diagLog('Mở nhóm "'+group+'" bằng link đã dán: '+(opened?'đã vào đúng khung chat':'chưa vào được')+'.');}catch(e){diagLog('Mở nhóm bằng link chưa được ('+e.message+'), chuyển sang mở theo tên nhóm.');}}
+    if(!opened)opened=await openGroupInView(ctx.view,group,m=>$('loadStatus').textContent=m);
     if(!opened)throw new Error('Bước mở nhóm: chưa mở được khung chat của nhóm "'+group+'" (đã thử Danh sách nhóm, hội thoại và tìm kiếm tên nhóm). Xem khung Chẩn đoán tải dữ liệu: dòng "Xác minh khung chat" cho biết khung đang thấy gì.');
     // Cap nhat so thanh vien tu tieu de nhom vua mo
     try{const h=await ctx.view.executeJavaScript(HEADER_COUNT,true);const g=loadedGroups.find(x=>x.name===group);if(h&&h.members&&g){g.members=h.members;renderGroupList();}}catch(e){}
