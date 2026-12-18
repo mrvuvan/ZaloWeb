@@ -18,6 +18,12 @@
 <div id="proxyList"></div>
 <h3 id="detailTitle">Chọn một proxy</h3><div id="nickRows"></div>
 <button id="addNick" disabled>＋ Thêm dòng nick</button>
+<div id="loginPanel" hidden style="margin-top:14px;border:2px solid #1266d6;border-radius:10px;padding:14px;background:#f0f7ff">
+<h3 id="loginPanelTitle" style="margin-top:0">Đăng nhập Zalo trong app</h3>
+<p class="muted" id="loginPanelNote">Nhập mật khẩu proxy cho phiên này (chỉ giữ trong bộ nhớ, không lưu xuống máy), rồi bấm Mở QR để hiện mã QR ngay trong app.</p>
+<label>Mật khẩu proxy<br><input id="loginPassword" type="password" placeholder="Mật khẩu proxy (để trống nếu proxy không có mật khẩu)" style="width:60%"></label>
+<div style="margin-top:8px"><button id="confirmLogin">Mở QR đăng nhập</button> <button id="cancelLogin" class="secondary">Hủy</button> <span id="loginStatus" class="muted"></span></div>
+</div>
 </section>
 <section class="card" data-section="manage" hidden><h2>2. QUẢN LÝ ZALO</h2><div id="manageList"></div></section>
 
@@ -118,7 +124,7 @@
 <div id="templateList"></div>
 </div>
 </section>
-<section class="card" id="webviewCard" hidden><div style="display:flex;justify-content:space-between"><h2 id="webviewTitle"></h2><button id="closeWebview">Đóng nick này</button></div><div id="webviewHost"></div></section>
+<section class="card" id="webviewCard" hidden><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="webviewTitle"></h2><span><button id="reloadWebview" class="secondary">Tải lại QR</button> <button id="closeWebview">Đóng nick này</button></span></div><p id="webviewStatus" class="muted">Đang tải QR…</p><div id="webviewHost"></div></section>
 </main>
 <script>
 let proxies=JSON.parse(localStorage.getItem('zaloweb-desktop-proxies')||'[]');
@@ -147,22 +153,57 @@ function renderManage(){
  $('manageList').innerHTML=rows.length?rows.map(({p,a})=>`<p><b>${esc(a.name)}</b> — ${esc(p.name)} <button data-open="${a.id}" ${openAccountId?'disabled':''}>Mở Zalo trong app</button></p>`).join(''):'Chưa có nick đã đăng nhập.';
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const r=rows.find(x=>x.a.id===b.dataset.open);openNick(r.p,r.a)});
 }
-async function openNick(p,a){
+let pendingLogin=null;
+const sessionPasswords={}; // chi giu trong bo nho phien app, khong luu xuong may
+function openNick(p,a){
  if(openAccountId)return alert('Chỉ mở một nick tại một thời điểm. Hãy đóng nick hiện tại trước.');
- const password=prompt('Nhập password proxy cho phiên này (không lưu):','')||'';
- const {partition}=await window.zaloweb.setProxy({...p,password,proxyId:p.id,accountId:a.id});
- openAccountId=a.id;$('webviewTitle').textContent=`${a.name} — ${p.name}`;
- const hostEl=$('webviewHost');hostEl.innerHTML='';const view=document.createElement('webview');view.setAttribute('partition',partition);view.setAttribute('allowpopups','');view.style.cssText='width:100%;height:720px;background:white;border:1px solid #cbd5e1;border-radius:10px';hostEl.appendChild(view);view.src='https://chat.zalo.me/';
- $('webviewCard').hidden=false;renderManage();$('webviewCard').scrollIntoView({behavior:'smooth'});
+ pendingLogin={p,a};
+ $('loginPanelTitle').textContent=`Đăng nhập Zalo trong app — ${a.name} (${p.name})`;
+ $('loginPassword').value=sessionPasswords[p.id]||'';
+ $('loginStatus').textContent='';
+ $('loginPanel').hidden=false;
+ $('loginPanel').scrollIntoView({behavior:'smooth',block:'center'});
+ setTimeout(()=>$('loginPassword').focus(),300);
 }
+async function confirmOpenNick(){
+ if(!pendingLogin)return;
+ const {p,a}=pendingLogin;
+ const password=$('loginPassword').value;
+ sessionPasswords[p.id]=password;
+ $('loginStatus').textContent='Đang kết nối proxy và tải QR…';
+ let partition;
+ try{
+  ({partition}=await window.zaloweb.setProxy({...p,password,proxyId:p.id,accountId:a.id}));
+ }catch(e){
+  $('loginStatus').textContent='Lỗi áp proxy: '+e.message+' — kiểm tra host/port rồi bấm Mở QR lại.';
+  return;
+ }
+ pendingLogin=null;$('loginPanel').hidden=true;$('loginPassword').value='';
+ openAccountId=a.id;$('webviewTitle').textContent=`${a.name} — ${p.name}`;
+ const hostEl=$('webviewHost');hostEl.innerHTML='';
+ const view=document.createElement('webview');view.id='zaloWebview';
+ view.setAttribute('partition',partition);view.setAttribute('allowpopups','');
+ view.style.cssText='width:100%;height:720px;background:white;border:1px solid #cbd5e1;border-radius:10px';
+ $('webviewStatus').textContent='Đang tải QR đăng nhập Zalo… Nếu quá 30 giây chưa hiện QR, kiểm tra proxy/mật khẩu rồi bấm Tải lại QR.';
+ view.addEventListener('did-start-loading',()=>{view.dataset.loadFailed=''});
+ view.addEventListener('did-finish-load',()=>{if(view.dataset.loadFailed)return;$('webviewStatus').textContent='Đã tải trang Zalo. Quét mã QR bằng điện thoại để đăng nhập, xong bấm “Đã đăng nhập” ở dòng nick.'});
+ view.addEventListener('did-fail-load',e=>{if(e.errorCode===-3)return;view.dataset.loadFailed='1';$('webviewStatus').textContent=`Lỗi tải Zalo (${e.errorDescription||e.errorCode}). Kiểm tra proxy, mật khẩu, mạng rồi bấm Tải lại QR.`});
+ hostEl.appendChild(view);view.src='https://chat.zalo.me/';
+ $('webviewCard').hidden=false;renderManage();
+ $('webviewCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('confirmLogin').onclick=confirmOpenNick;
+$('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')confirmOpenNick()});
+$('cancelLogin').onclick=()=>{pendingLogin=null;$('loginPanel').hidden=true;$('loginPassword').value=''};
+$('reloadWebview').onclick=()=>{const v=$('zaloWebview');if(v){$('webviewStatus').textContent='Đang tải lại QR…';try{v.reload()}catch(e){v.src='https://chat.zalo.me/'}}};
 $('addProxy').onclick=()=>{
  const host=$('host').value.trim(),port=+$('port').value;
  if(!host||port<1||port>65535)return alert('Nhập host và port hợp lệ.');
  const p={id:Date.now().toString(),name:$('proxyName').value.trim()||'Proxy',protocol:$('protocol').value,host,port,username:$('username').value.trim(),accounts:[]};
- proxies.push(p);selectedId=p.id;$('password').value='';save();render();
+ proxies.push(p);selectedId=p.id;sessionPasswords[p.id]=$('password').value;$('password').value='';save();render();
 };
 $('addNick').onclick=()=>{const p=selected();if(!p||p.accounts.length>=6)return;p.accounts.push({id:Date.now().toString()+Math.random(),name:'Nick '+String(p.accounts.length+1).padStart(2,'0'),logged:false});save();render()};
-$('closeWebview').onclick=()=>{openAccountId=null;$('webviewHost').innerHTML='';$('webviewCard').hidden=true;renderManage()};
+$('closeWebview').onclick=()=>{openAccountId=null;$('webviewHost').innerHTML='';$('webviewCard').hidden=true;$('webviewStatus').textContent='';renderManage()};
 function parseProxyLine(line,protocol){
  line=line.trim();if(!line)return null;let username='',host='',port=0;
  if(line.includes('@')){const [auth,rest]=line.split('@');username=auth.split(':')[0];[host,port]=rest.split(':')}
