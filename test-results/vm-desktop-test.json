@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-17T23:33:43.291Z",
+  "date": "2026-12-18T00:35:38.528Z",
   "results": [
     {
       "name": "Electron window created",
@@ -39,7 +39,7 @@
     {
       "name": "Webview created with partition",
       "ok": true,
-      "detail": "{\"partition\":\"persist:zaloweb-1797550413120-17975504132110.4651141250947701\",\"src\":\"https://chat.zalo.me/\"}"
+      "detail": "{\"partition\":\"persist:zaloweb-1797554125917-17975541259300.5999344793635872\",\"src\":\"https://chat.zalo.me/\"}"
     },
     {
       "name": "Webview src chat.zalo.me",
@@ -64,7 +64,7 @@
     {
       "name": "After close, next nick opens with own partition",
       "ok": true,
-      "detail": "{\"partition\":\"persist:zaloweb-1797550413120-17975504132110.92007444604323\"}"
+      "detail": "{\"partition\":\"persist:zaloweb-1797554125917-17975541259310.23602697148125995\"}"
     },
     {
       "name": "Delete nick row",
@@ -84,7 +84,7 @@
     {
       "name": "Version shown",
       "ok": true,
-      "detail": "Phiên bản 0.5.0"
+      "detail": "Phiên bản 0.5.2"
     },
     {
       "name": "Menu 3 friends add campaign",
@@ -94,17 +94,47 @@
     {
       "name": "Open friend add-campaign screen",
       "ok": true,
-      "detail": "{\"hidden\":false,\"title\":\"3. Bạn bè — Nhắn tin\",\"nicks\":5}"
+      "detail": "{\"hidden\":false,\"title\":\"3. Bạn bè — Nhắn tin — Tạo mới\",\"nicks\":5}"
     },
     {
-      "name": "Add friend campaign to manager dedupe split",
+      "name": "Layout left config narrow right nick+data",
       "ok": true,
-      "detail": "[[\"Bạn bè 23h59\",\"23:59\"]]"
+      "detail": ""
     },
     {
-      "name": "Future time status waiting",
+      "name": "No time/run fields in menu 3-4 form",
       "ok": true,
-      "detail": "\tChiến dịch\tMục / dự án\tNick\tTiến độ\tGiới hạn ngày\tGiờ bắt đầu hàng ngày\tGiãn cách hành động (giây)\tTrạng thái hôm nay\tThao tác\n\tBạn bè 23h59\n2026-12-17 → 2026-12-17\tBạn bè / Nhắn tin\tNick 01, Nick 02\t0 xong · 0 bỏ qua · 2 còn lại / 2\t0/50 (2026-12-17)\t Hàng ngày \ttừ  đến \tChờ giờ\tChạy luôn hôm nay "
+      "detail": ""
+    },
+    {
+      "name": "Load friends table columns",
+      "ok": true,
+      "detail": "\tHình\tTên / đối tượng\tBạn của\tPhân loại\tNgày tải\tSĐT\n\t◉\tBạn mẫu 01\tNick 01\tBạn bè\t18/12/2026\t09******01\n\t◉\tBạn mẫu 02\tNick 01\tKhách cũ\t18/12/2026\t09******02\n\t◉\tBạn mẫu 03\tNick 02\tKhách mới\t18/12/2026\t09******03\n\t◉\tBạn mẫu 04\tNick 02\tBạn bè\t18/12/2026\t09******04"
+    },
+    {
+      "name": "Target list filter",
+      "ok": true,
+      "detail": "\tHình\tTên / đối tượng\tBạn của\tPhân loại\tNgày tải\tSĐT\n\t◉\tBạn mẫu 02\tNick 01\tKhách cũ\t18/12/2026\t09******02"
+    },
+    {
+      "name": "Select all filtered + selected panel",
+      "ok": true,
+      "detail": "{\"checked\":true,\"btn\":\"Huỷ chọn tất cả\",\"panel\":\"Đối tượng đã thêm\\tChi tiết\\t\\nBạn mẫu 01\\tBạn bè\\tBỏ chọn\\nBạn mẫu 02\\tKhách cũ\\tBỏ chọn\\nBạn mẫu 03\\tKhách mới\\tBỏ chọn\\nBạn mẫu 04\\tBạn bè\\tBỏ chọn\",\"count\":\"4\"}"
+    },
+    {
+      "name": "Remove from selected panel",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "Add friend campaign to manager split",
+      "ok": true,
+      "detail": "[[\"Bạn bè 23h59\",\"08:00\"]]"
+    },
+    {
+      "name": "Manager time hour minute future waiting",
+      "ok": true,
+      "detail": " Chọn tất cả\tChiến dịch\tMục / dự án\tNick\tTiến độ\tGiới hạn ngày\tNgày bắt đầu\tGiờ bắt đầu hàng ngày (giờ:phút)\tGiãn cách hành động (giây)\tTrạng thái hôm nay\tThao tác\n\tBạn bè 23h59\n2026-12-18 → 2026-12-18\tBạn bè / Nhắn tin\tNick 01, Nick 02\t0 xong · 0 bỏ qua · 2 còn lại / 2\t0/ (2026-12-18)\t\t Hàng ngày \t"
     },
     {
       "name": "Menu 4 groups add campaign",
@@ -112,9 +142,29 @@
       "detail": ""
     },
     {
+      "name": "Group member load mode + interacting button",
+      "ok": true,
+      "detail": "{\"load\":\"Tải nhóm\",\"memberBtn\":\"Tải thành viên tương tác\",\"radio\":\"Nguồn thành viên\\n Load theo nhóm  Load theo link\\n\\nCủa chúng ta tải thành viên tương tác của nhóm nick đã tham gia.\"}"
+    },
+    {
+      "name": "Load groups with member count label",
+      "ok": true,
+      "detail": "\tTên nhóm\tNhóm của\tPhân loại\n\tNhóm mẫu đông thành viên 1000 thành viên\tNick 01\tCộng đồng\n\tNhóm mẫu chăm sóc khách 248 thành viên\tNick 01\tKhách hàng\n\tNhóm mẫu nội bộ 36 thành viên\tNick 02\tNội bộ"
+    },
+    {
+      "name": "Load interacting members columns",
+      "ok": true,
+      "detail": "\tHình\tTên tài khoản\tSố lần tương tác\tTừ khóa khớp\tTương tác gần nhất\tVai trò\tThành viên của nhóm\n\t◉\tThành viên tương tác 01\t18\tquan tâm\t2026-12-18\tThành viên\tNhóm mẫu đông thành viên\n\t◉\tThành viên tương tác 02\t42\tlink\t2026-12-17\tPhó nhóm\tNhóm mẫu đông thành viên\n\t◉\tThành viên tương tác 03\t3\ttham gia\t2026-12-10\tThành viên\tNhóm mẫu đông thành viên\n\t◉\tThành viên tương tác 04\t65\tquan tâm\t2026-12-18\tTrưởng nhóm\tNhóm mẫu đông thành viên"
+    },
+    {
+      "name": "Filter interacting by count+keyword",
+      "ok": true,
+      "detail": "\tHình\tTên tài khoản\tSố lần tương tác\tTừ khóa khớp\tTương tác gần nhất\tVai trò\tThành viên của nhóm\n\t◉\tThành viên tương tác 01\t18\tquan tâm\t2026-12-18\tThành viên\tNhóm mẫu đông thành viên\n\t◉\tThành viên tương tác 04\t65\tquan tâm\t2026-12-18\tTrưởng nhóm\tNhóm mẫu đông thành viên"
+    },
+    {
       "name": "Campaigns saved from friends+groups",
       "ok": true,
-      "detail": "[[\"Bạn bè 23h59\",\"friends\",\"23:59\"],[\"Nhóm hằng ngày\",\"groups\",\"23:58\"]]"
+      "detail": "[[\"Bạn bè 23h59\",\"friends\",\"23:59\"],[\"Nhóm hằng ngày\",\"groups\",\"08:00\"]]"
     },
     {
       "name": "Run always today selected",
@@ -125,6 +175,26 @@
       "name": "Manager edits action spacing queue respects it",
       "ok": true,
       "detail": "[0,45]"
+    },
+    {
+      "name": "Manager select all checkbox header",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Bulk pause selected all",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Future start date status no overdue",
+      "ok": true,
+      "detail": " Chọn tất cả\tChiến dịch\tMục / dự án\tNick\tTiến độ\tGiới hạn ngày\tNgày bắt đầu\tGiờ bắt đầu hàng ngày (giờ:phút)\tGiãn cách hành động (giây)\tTrạng thái hôm nay\tThao tác\n\tBạn bè 23h59\n2026-12-18 → 2026-12-18\tBạn bè / Nhắn tin\tNick 01, Nick 02\t0 xong · 0 bỏ qua · 2 còn lại / 2\t0/ (2026-12-18)\t\t Hàng ngày \ttừ  đến \nHành động tiếp theo: 2026-12-18T00:35:34.001Z\tChưa tới ngày bắt đầu\tChạy luôn hôm nay Tạm d"
+    },
+    {
+      "name": "Start date today saved",
+      "ok": true,
+      "detail": ""
     },
     {
       "name": "Overdue reminder on reopen no auto run",
@@ -159,9 +229,9 @@
     {
       "name": "Next day reset keeps history and time",
       "ok": true,
-      "detail": "[{\"date\":\"2026-12-17\",\"at\":\"2026-12-17T23:33:40.508Z\",\"note\":\"Tạo chiến dịch\"},{\"date\":\"2026-12-17\",\"at\":\"2026-12-17T23:33:41.997Z\",\"note\":\"Bỏ qua hôm nay sau nhắc quá giờ\"},{\"date\":\"2000-01-01\",\"done\":9,\"note\":\"Reset giới hạn ngày\"}]"
+      "detail": "[{\"date\":\"2026-12-18\",\"at\":\"2026-12-18T00:35:33.816Z\",\"note\":\"Tạo chiến dịch\"},{\"date\":\"2026-12-18\",\"at\":\"2026-12-18T00:35:37.010Z\",\"note\":\"Bỏ qua hôm nay sau nhắc quá giờ\"},{\"date\":\"2000-01-01\",\"done\":9,\"note\":\"Reset giới hạn ngày\"}]"
     }
   ],
-  "passed": 32,
+  "passed": 46,
   "failed": 0
 }
