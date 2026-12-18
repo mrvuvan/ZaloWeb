@@ -1,6 +1,6 @@
 {
-  "version": "0.5.38",
+  "version": "0.5.39",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "80ab8f6236569c6a85db68cb1309576de9dd335f918399e9326a7b2ddb9f4084",
-  "notes": "Danh sach chien dich gon, bam vao chien dich moi mo chi tiet/ket qua; bo lap lich tick moi giay kich hoat viec den han thanh San sang xu ly thu cong, Chay luon/Chay ngay hoat dong that, khoi phuc chien dich dung im qua gio, viec sau den han theo gian cach giay."
+  "appAsarSha256": "fc164580eaf420a7af3ddd09ec5d54e12192e16ed094199c54bc5741a84c56e3",
+  "notes": "Quet thanh vien tuong tac xa hon moc dong bo: bang chung di chuyen cuon, phat hien gioi han 14 ngay Zalo Web, thu dong bo tu dien thoai trong phien web (Cai dat -> Dong bo tin nhan -> Dong bo ngay + xac nhan dien thoai, doi chieu truoc-sau), tich luy nguoi tuong tac qua cac lan quet, khong khang dinh quet het khi con gioi han, khong lien quan Zalo PC."
 }

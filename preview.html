@@ -1312,7 +1312,10 @@ function memberStepScript(scrollUp,groupName){
  return `(()=>{try{
  const out=[];const bad=/^(zalo|tin nhắn|ghi chú|nội quy|đã xem|đã nhận|hôm qua|hôm nay|thứ \\d|chủ nhật|\\d{1,2}:\\d{2}|thành viên|nhóm|cộng đồng|trả lời|chuyển tiếp|ghim|bỏ ghim|thu hồi|xóa|biểu cảm|thích|yêu thích|haha|wow|buồn|phẫn nộ|danh bạ|danh sách nhóm|danh sách bạn bè|tìm kiếm|tất cả|chưa đọc|phân loại|thông tin nhóm|nhắn tin|gửi tin nhắn|chat)$/i;
  const W=window.innerWidth,H=window.innerHeight;
- const scrollers=[...document.querySelectorAll('div,section,ul')].filter(d=>{const r=d.getBoundingClientRect();return d.scrollHeight>d.clientHeight+120&&d.clientHeight>220&&d.clientWidth>=400&&r.left>=40&&r.top<220}).sort((a,b)=>(b.clientWidth-a.clientWidth)||(b.scrollHeight-a.scrollHeight));
+ const msgNodeSel='[class*="msg"],[class*="Msg"],[class*="message"],[class*="Message"],[class*="bubble"],[class*="chat-item"],[class*="ChatItem"],[class*="chatItem"]';
+ const scrollers=[...document.querySelectorAll('div,section,ul')].filter(d=>{const r=d.getBoundingClientRect();return d.scrollHeight>d.clientHeight+40&&d.clientHeight>220&&d.clientWidth>=320&&r.left>=40&&r.top<220})
+  .map(d=>{const r=d.getBoundingClientRect();let score=d.clientWidth+Math.min(5000,d.scrollHeight-d.clientHeight)/10;if(r.left>=280)score+=2000;score+=Math.min(40,d.querySelectorAll(msgNodeSel).length)*60;if(r.left<200)score-=1500;return {d,score};})
+  .sort((a,b)=>b.score-a.score).map(x=>x.d);
  const sc=scrollers[0];
  const paneLeft=sc?Math.max(40,sc.getBoundingClientRect().left):Math.min(340,Math.max(240,W*0.28));
  let header='';const targetName=String(${JSON.stringify(groupName||'')}).toLowerCase();
@@ -1324,38 +1327,50 @@ function memberStepScript(scrollUp,groupName){
  const push=(name,text,how)=>{name=String(name||'').replace(/\\s+/g,' ').trim();if(!name||name.length<2||name.length>48||bad.test(name))return;if(/^[@#]/.test(name)||name.includes('@'))return; /* mention @ten/hashtag trong noi dung tin khong phai nguoi gui */ if(/^\\d{1,2}:\\d{2}/.test(name)||/^\\d+$/.test(name))return;out.push({name,sig:name+'|'+String(text||'').slice(0,180),how});};
  const nodes=document.querySelectorAll('[class*="msg"],[class*="Msg"],[class*="message"],[class*="Message"],[class*="bubble"],[class*="chat-item"],[class*="ChatItem"],[class*="chatItem"]');
  nodes.forEach(n=>{const cls=String(n.className||'');if(/\\b(me|self|own|outgoing|mine|from-me)\\b/i.test(cls))return;const r=n.getBoundingClientRect();if(r.left<paneLeft-30||r.top<70||r.top>H-60)return;
-  const sender=[...n.querySelectorAll('[class*="sender"],[class*="Sender"],[class*="author"],[class*="Author"],[class*="display-name"],[class*="sender-name"],[class*="member-name"],[class*="user-name"],[class~="name"]')]
+  const sender=[...n.querySelectorAll('[class*="sender"],[class*="Sender"],[class*="author"],[class*="Author"],[class*="display-name"],[class*="sender-name"],[class*="author-name"],[class*="member-name"],[class*="memberName"],[class*="user-name"],[class~="name"]')]
    .find(el=>!/mention|tagged|hashtag/i.test(String(el.className||''))&&!/^[@#]/.test((el.innerText||'').trim()));
   if(sender)push((sender.innerText||'').trim().split(/\\n+/)[0],n.innerText,'sender-class');});
  let els=[...document.querySelectorAll('div,li,section')].filter(el=>{const r=el.getBoundingClientRect();
   return r.left>=paneLeft-30&&r.top>=60&&r.top<H-50&&r.width>=150&&r.width<=Math.max(560,W-paneLeft+80)&&r.height>=24&&r.height<=420&&el.querySelector('img');});
  els=els.filter(el=>!els.some(o=>o!==el&&el.contains(o)));
- const sampleFirstLines=[];
+ const sampleFirstLines=[];const unresolvedSrc=new Set();let avatarRows=0;
  els.forEach(el=>{const cls=String(el.className||'');if(/\\b(me|self|own|outgoing|mine|from-me)\\b/i.test(cls))return;
   const img=el.querySelector('img');const ir=img.getBoundingClientRect();const r=el.getBoundingClientRect();
   if(ir.width<18||ir.width>80||ir.height<18||ir.height>80)return;
   if(ir.left>r.left+110)return;
+  avatarRows++;
   const lines=(el.innerText||'').trim().split(/\\n+/).map(x=>x.trim()).filter(Boolean);
   if(lines.length&&sampleFirstLines.length<8)sampleFirstLines.push(lines[0].slice(0,40));
-  const imgName=((img.getAttribute('title')||img.getAttribute('alt')||'').trim());
-  if(imgName&&lines.length>=1&&imgName!==lines[0])push(imgName,lines.join(' '),'avatar-title');
-  else if(lines.length>=2&&lines[0].length<=48&&!/^[@#]/.test(lines[0]))push(lines[0],lines.slice(1).join(' '),'avatar-row');});
+  const imgName=((img.getAttribute('title')||img.getAttribute('alt')||img.getAttribute('aria-label')||'').trim());
+  const before=out.length;
+  if(imgName&&imgName.length<=48&&!/^[@#]/.test(imgName))push(imgName,lines.join(' '),'avatar-title');
+  else if(lines.length>=2&&lines[0].length<=48&&!/^[@#]/.test(lines[0]))push(lines[0],lines.slice(1).join(' '),'avatar-row');
+  else if(lines.length===1&&lines[0].length<=48&&!/^[@#]/.test(lines[0])){
+   const leaf=[...el.querySelectorAll('div,span')].find(e=>(e.innerText||'').trim()===lines[0]);
+   const st=leaf?getComputedStyle(leaf):null;
+   if(st&&(parseInt(st.fontWeight)>=600||parseFloat(st.fontSize)<=13))push(lines[0],'','avatar-name-only');}
+  if(out.length===before&&img.src)unresolvedSrc.add(String(img.src).slice(0,160));});
  // Ten nguoi gui nam tren bong tin, khong nam cung hang avatar
  let nameEls=[...document.querySelectorAll('div,span')].filter(el=>{const r=el.getBoundingClientRect();const t=(el.innerText||'').trim();
   return r.left>=paneLeft&&r.top>=80&&r.top<H-80&&r.height>=13&&r.height<=36&&r.width>=30&&r.width<=320&&t&&!t.includes('\\n')&&t.length>=2&&t.length<=48&&!bad.test(t)&&!/^[@#]/.test(t)&&!/mention|tagged|hashtag/i.test(String(el.className||''));});
  nameEls=nameEls.filter(el=>!nameEls.some(o=>o!==el&&el.contains(o)));
  let nameAbove=0;
  nameEls.forEach(el=>{const t=(el.innerText||'').trim();const parent=el.parentElement;if(!parent)return;
-  const pr=parent.getBoundingClientRect();if(pr.left<paneLeft-30||pr.height>460)return;
+  const pr=parent.getBoundingClientRect();if(pr.left<paneLeft-30||pr.height>900)return;
   const ptext=(parent.innerText||'').trim();const lines=ptext.split(/\\n+/).map(x=>x.trim()).filter(Boolean);
   if(lines.length>=2&&lines[0]===t&&(parent.querySelector('img')||pr.height>=44)){push(t,lines.slice(1).join(' '),'name-above');nameAbove++;}});
  const uniq=[];const sigs=new Set();out.forEach(m=>{if(!sigs.has(m.sig)){sigs.add(m.sig);uniq.push(m);}});
- let atTop=true,scrollTop=0,scrollHeight=0;
- if(sc){scrollTop=sc.scrollTop;scrollHeight=sc.scrollHeight;
+ let atTop=true,scrollTop=0,scrollHeight=0,scrollTopBefore=0,clientHeight=0;
+ if(sc){scrollTop=sc.scrollTop;scrollTopBefore=sc.scrollTop;scrollHeight=sc.scrollHeight;clientHeight=sc.clientHeight;
   if(${scrollUp?'true':'false'}){const before=sc.scrollTop;sc.scrollTop=Math.max(0,sc.scrollTop-Math.max(240,sc.clientHeight*0.45));sc.dispatchEvent(new Event('scroll',{bubbles:true}));try{sc.dispatchEvent(new WheelEvent('wheel',{bubbles:true,deltaY:-900}));}catch(e){}scrollTop=sc.scrollTop;scrollHeight=sc.scrollHeight;}
   atTop=scrollTop<=4;}
+ let syncLimitDate='',syncBanner=false;
+ [...document.querySelectorAll('div,span,p')].forEach(el=>{const r=el.getBoundingClientRect();if(r.left<paneLeft-30||r.width<120||r.height>140)return;const t=(el.innerText||'').trim();if(t.length>220)return;
+  const m=t.match(/(?:sử dụng|su dung|dùng|dung)\\s+zalo\\s+pc[^0-9]{0,60}?(\\d{1,2}[\\/.\\-]\\d{1,2}[\\/.\\-]\\d{2,4})/i)||t.match(/tìm tin nhắn trước ngày\\s*(\\d{1,2}[\\/.\\-]\\d{1,2}[\\/.\\-]\\d{2,4})/i);
+  if(m){syncBanner=true;syncLimitDate=m[1];}
+  else if(/đồng bộ|dong bo/i.test(t)&&/tin nhắn|lich su|lịch sử/i.test(t)&&t.length<160)syncBanner=true;});
  const dateLabels=[...(sc?sc.querySelectorAll('div,span'):[])].map(el=>{const r=el.getBoundingClientRect();const t=(el.innerText||'').trim();return {t,top:r.top,left:r.left};}).filter(x=>x.left>=paneLeft-30&&x.top>=60&&x.top<H-40&&x.t.length<=40&&(/^(hôm nay|hôm qua|thứ [2-7]|chủ nhật)/i.test(x.t)||/^\\d{1,2}[\\/.\\-]\\d{1,2}([\\/.\\-]\\d{2,4})?$/.test(x.t)||/^ngày \\d{1,2}/i.test(x.t))).sort((a,b)=>a.top-b.top).map(x=>x.t);
- return {messages:uniq,atTop,scrollTop,scrollHeight,oldestDate:dateLabels[0]||'',header:header.slice(0,220),headerCands:headerCands.slice(0,5).map(x=>x.t.split(/\\n+/)[0].slice(0,60)),composer,candidates:els.length,nodes:nodes.length,nameAbove,sampleFirstLines,url:location.href,title:document.title,paneLeft:Math.round(paneLeft),scroller:sc?Math.round(sc.clientWidth)+'x'+Math.round(sc.clientHeight):'không thấy'};
+ return {messages:uniq,syncLimitDate,syncBanner,atTop,scrollTop,scrollTopBefore,scrollMoved:scrollTopBefore-scrollTop,clientHeight,scrollerCount:scrollers.length,unresolvedAvatars:unresolvedSrc.size,avatarRows,scrollHeight,oldestDate:dateLabels[0]||'',header:header.slice(0,220),headerCands:headerCands.slice(0,5).map(x=>x.t.split(/\\n+/)[0].slice(0,60)),composer,candidates:els.length,nodes:nodes.length,nameAbove,sampleFirstLines,url:location.href,title:document.title,paneLeft:Math.round(paneLeft),scroller:sc?Math.round(sc.clientWidth)+'x'+Math.round(sc.clientHeight):'không thấy'};
 }catch(e){return {error:String(e&&e.message||e),messages:[]}}})()`;
 }
 const MEMBER_STEP=memberStepScript(true);
@@ -1923,7 +1938,59 @@ $('addGroupLinkBtn').onclick=async()=>{
  status.textContent=msg;if(linkStatus)linkStatus.textContent=msg;
 };
 let memberScanStop=false;
+// Tich luy nguoi tuong tac qua cac lan quet: Zalo Web chi giu tin 14 ngay tu
+// dang nhap dau tren cung trinh duyet (nguon: trang ho tro Zalo duoc Thanh Nien/
+// Cong Luan trich 14/05/2025; moc 04/12/2026 cua user cach 18/12 dung 14 ngay).
+// Quet xa hon moc dong bo trong phien web chi bang cach giu nguyen profile/phien
+// nick + dong bo tu dien thoai + tich luy ket qua tung lan quet vao kho ben,
+// nguoi da thay o lan quet truoc khong mat khi cua so 14 ngay truot qua.
+function mergeMemberHistory(existing,fresh){
+ const map=new Map();
+ (existing||[]).forEach(m=>{if(m&&m.name)map.set(m.name,{name:m.name,interactions:m.interactions||0,firstSeen:m.firstSeen||'',lastSeen:m.lastSeen||''});});
+ const today=new Date().toISOString().slice(0,10);let added=0;
+ (fresh||[]).forEach(m=>{const cur=map.get(m.name);
+  if(!cur){map.set(m.name,{name:m.name,interactions:m.interactions||0,firstSeen:today,lastSeen:today});added++;}
+  else{cur.interactions=Math.max(cur.interactions,m.interactions||0);cur.lastSeen=today;if(!cur.firstSeen)cur.firstSeen=today;}});
+ return {merged:[...map.values()].sort((a,b)=>b.interactions-a.interactions),added};
+}
+function loadMemberHistory(nickId,group){try{return JSON.parse(localStorage.getItem('zaloweb-member-history|'+nickId+'|'+group)||'[]')}catch(e){return[]}}
+function saveMemberHistory(nickId,group,list){try{localStorage.setItem('zaloweb-member-history|'+nickId+'|'+group,JSON.stringify(list))}catch(e){}}
 $('stopScanBtn').onclick=()=>{memberScanStop=true;$('stopScanBtn').disabled=true;$('loadStatus').textContent='Đang dừng quét, giữ phần thành viên đã quét được…';};
+const CLICK_SYNC_SETTINGS=`(()=>{try{
+ const norm=x=>String(x||'').toLowerCase().replace(/\s+/g,' ').trim();
+ const label=el=>norm((el.getAttribute&&(el.getAttribute('title')||el.getAttribute('aria-label')))||'');
+ const all=[...document.querySelectorAll('div,span,button,a,li,[role="menuitem"],[title],[aria-label]')];
+ const find=(pred)=>all.filter(el=>{const r=el.getBoundingClientRect();return r.width>=24&&r.width<=460&&r.height>=20&&r.height<=110&&pred(norm((el.innerText||'').trim().split(/\n+/)[0]||''),label(el),r);})
+  .sort((a,b)=>{const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();return ra.width*ra.height-rb.width*rb.height})[0];
+ let el=find((t,l)=>t==='đồng bộ ngay'||l==='đồng bộ ngay');
+ if(el){const r=el.getBoundingClientRect();return {stage:'sync-now',click:{x:r.left+r.width/2,y:r.top+r.height/2,w:Math.round(r.width),h:Math.round(r.height)}};}
+ el=find((t,l)=>t.includes('đồng bộ tin nhắn')||l.includes('đồng bộ tin nhắn'));
+ if(el){const r=el.getBoundingClientRect();return {stage:'sync-menu',click:{x:r.left+r.width/2,y:r.top+r.height/2,w:Math.round(r.width),h:Math.round(r.height)}};}
+ el=find((t,l,r)=>r.left<90&&r.top>window.innerHeight-220&&(t==='cài đặt'||l==='cài đặt'||l==='settings'));
+ if(el){const r=el.getBoundingClientRect();return {stage:'settings',click:{x:r.left+r.width/2,y:r.top+r.height/2,w:Math.round(r.width),h:Math.round(r.height)}};}
+ return {stage:'none'};
+}catch(e){return {stage:'error',error:String(e&&e.message||e)}}})()`;
+async function tryPhoneSync(view,onStatus){
+ // Dong bo tu dien thoai trong phien web chinh thuc: Cai dat -> Dong bo tin
+ // nhan -> Dong bo ngay + xac nhan tren dien thoai (nguon huong dan dong bo
+ // Zalo tren may tinh/web). Chi mo giao dien Zalo Web cua nick, khong Zalo PC.
+ diagLog('Thử đồng bộ lịch sử từ điện thoại trong phiên Zalo Web: mở Cài đặt → Đồng bộ tin nhắn → Đồng bộ ngay, bạn xác nhận trên điện thoại nếu Zalo yêu cầu. App không bật/liên quan Zalo PC.');
+ foregroundOverlay(view);
+ for(let i=0;i<8;i++){
+  let r=null;try{r=await view.executeJavaScript(CLICK_SYNC_SETTINGS,true);}catch(e){diagLog('Mở đồng bộ từ điện thoại lỗi: '+e.message);break;}
+  diagLog('Đồng bộ từ điện thoại bước '+(i+1)+': '+(r?r.stage:'?'));
+  if(!r||r.stage==='none'||r.stage==='error')break;
+  await realClick(view,r.click);await new Promise(x=>setTimeout(x,900));
+  if(r.stage==='sync-now'){
+   if(onStatus)onStatus('📱 Đã bấm Đồng bộ ngay trong Zalo Web: bạn mở Zalo trên điện thoại xác nhận đồng bộ, giữ điện thoại mở tới khi xong. App chờ tối đa 90 giây rồi quét lại đối chiếu mốc tin cũ nhất…');
+   diagLog('Đã bấm Đồng bộ ngay, chờ bạn xác nhận trên điện thoại (tối đa 90 giây), sau đó đối chiếu số tin/mốc cũ nhất trước-sau.');
+   return true;
+  }
+ }
+ diagLog('Chưa mở được mục Đồng bộ tin nhắn trong Cài đặt Zalo Web của nick (giao diện có thể khác). Bạn có thể tự mở Cài đặt (bánh răng góc dưới trái khung Zalo) → Đồng bộ tin nhắn → Đồng bộ ngay, xác nhận trên điện thoại, rồi bấm Tải thành viên tương tác lại.');
+ if(onStatus)onStatus('📱 Chưa tự mở được Đồng bộ tin nhắn. Bạn mở Cài đặt trong khung Zalo → Đồng bộ tin nhắn → Đồng bộ ngay, xác nhận trên điện thoại, xong bấm Tải thành viên tương tác lại để đối chiếu mốc cũ hơn.');
+ return false;
+}
 $('loadMembersBtn').onclick=async()=>{
  // Nhom gia "Kiem tra bao mat" tu ban cu (goi loi that 17:03 18/12/2026,
  // v0.5.33: nhom da chon = Kiem tra bao mat, app di tim nhom nay trong Danh
@@ -1937,7 +2004,7 @@ $('loadMembersBtn').onclick=async()=>{
  if(!chosen.length){$('loadStatus').textContent='❌ Chưa chọn nhóm. Dán link nhóm rồi bấm Quét link nhóm, hoặc Tải nhóm rồi tích chọn nhóm, sau đó bấm Tải thành viên tương tác.';return}
  $('loadMembersBtn').disabled=true;
  const sel=selectedCampaignNick();
- const cacheKey=sel?'members-full-history|'+sel.p.id+'|'+sel.a.id+'|'+chosen.slice().sort().join('|'):null; // khoa moi v0.5.37: cache cu co the chi quet mot phan lich su ma bao du (user 17:53: so thanh vien tuong tac chua dung, chua load het tin tu dau)
+ const cacheKey=sel?'members-full-history-v2-traversed|'+sel.p.id+'|'+sel.a.id+'|'+chosen.slice().sort().join('|'):null; // khoa moi v0.5.37: cache cu co the chi quet mot phan lich su ma bao du (user 17:53: so thanh vien tuong tac chua dung, chua load het tin tu dau)
  if(cacheKey&&loadCache.members.has(cacheKey)){
   const cached=loadCache.members.get(cacheKey);
   loadedTargets=cached.targets||cached;
@@ -1982,13 +2049,22 @@ $('loadMembersBtn').onclick=async()=>{
      if(nm===ctx.nick.name||nm===group||seenMsg.has(m.sig))return;seenMsg.add(m.sig);counts.set(nm,(counts.get(nm)||0)+1);});
      loadedTargets=[...counts.entries()].map(([name,interactions])=>({name,interactions,group,category:'Thành viên tương tác',owner:ctx.nick.name,role:roleByName.get(name)||''})).sort((a,b)=>b.interactions-a.interactions);};
     // Pha cho: doc chi doc (KHONG cuon) toi khi tin/nguoi gui hien, tranh cuon len dinh truoc khi tin tai
-    for(let wait=0;wait<34&&!counts.size;wait++){
+    // Cho dong bo: phien Zalo Web co the chua nap/dong bo du lich su nhom
+    // (gia thuyet user 18:54 + anh that: Zalo bao dung Zalo PC de tim tin
+    // truoc 04/12/2026). Doc chi-doc toi khi so tin/chieu cao cuon on dinh
+    // 3 lan lien tiep hoac thay moc gioi han dong bo, doi chieu truoc-sau.
+    let syncStable=0,syncBefore=null,syncLogged=false;
+    for(let wait=0;wait<40;wait++){
      let res;try{res=await ctx.view.executeJavaScript(memberStepScript(false,group),true);}catch(e){diagLog('Chờ tin nhắn: lỗi đọc khung chat: '+e.message);await new Promise(r=>setTimeout(r,600));continue;}
      if(res&&res.error)throw new Error('Bước đọc tin nhắn nhóm '+group+': '+res.error);
-     absorb(res);diag=res;lastDiag=res;if(counts.size)renderTargetList();
-     if(wait===0||wait%6===5||counts.size)diagLog('Chờ tin nhắn nhóm "'+group+'" lần '+(wait+1)+': đã thấy '+counts.size+' người gửi | '+diagSummary(res));
-     $('loadStatus').textContent='Đã mở nhóm '+group+', đang chờ tin nhắn tải… đã thấy '+counts.size+' người gửi.';
-     if(!counts.size)await new Promise(r=>setTimeout(r,650));
+     const msgsBeforeWait=seenMsg.size;absorb(res);diag=res;lastDiag=res;if(counts.size)renderTargetList();
+     if(syncBefore===null)syncBefore={msgs:seenMsg.size,height:res.scrollHeight||0};
+     if(res.syncLimitDate&&!syncLogged){syncLogged=true;diagLog('⚠ Đồng bộ Zalo Web nhóm "'+group+'": Zalo hiện mốc chỉ có tin từ ngày '+res.syncLimitDate+' trở đi trên web (tin trước đó yêu cầu Zalo PC — app không bật/liên quan Zalo PC). Quét phần đã đồng bộ và báo rõ giới hạn, không khẳng định hết lịch sử nhóm.');}
+     if(wait===0||wait%6===5||counts.size)diagLog('Chờ đồng bộ/tin nhắn nhóm "'+group+'" lần '+(wait+1)+': đã thấy '+counts.size+' người gửi / '+seenMsg.size+' tin, cuộn '+(res.scrollTop||0)+'/'+(res.scrollHeight||0)+(res.syncLimitDate?' · mốc đồng bộ từ '+res.syncLimitDate:'')+' | '+diagSummary(res));
+     $('loadStatus').textContent='Đã mở nhóm '+group+', đang chờ Zalo Web đồng bộ lịch sử… đã thấy '+counts.size+' người gửi / '+seenMsg.size+' tin'+(res.syncLimitDate?' · giới hạn đồng bộ từ '+res.syncLimitDate:'')+'.';
+     if(counts.size&&seenMsg.size===msgsBeforeWait)syncStable++;else syncStable=0;
+     if(counts.size&&(syncStable>=3||res.syncLimitDate)){diagLog('Đồng bộ nhóm "'+group+'" đã ổn định để quét: trước '+syncBefore.msgs+' tin/'+syncBefore.height+'px → sau '+seenMsg.size+' tin/'+(res.scrollHeight||0)+'px'+(res.syncLimitDate?' (giới hạn đồng bộ từ '+res.syncLimitDate+')':'')+'.');break;}
+     await new Promise(r=>setTimeout(r,650));
     }
     if(!counts.size){
      if(visibleMembers.length){diagLog('Lọc thành viên đã tương tác nhóm "'+group+'": chưa nhận diện được người gửi trong khung chat, giữ '+visibleMembers.length+' thành viên hiển thị đã tải được (chưa lọc tương tác).');
@@ -2002,6 +2078,13 @@ $('loadMembersBtn').onclick=async()=>{
     backgroundOverlay(ctx.view);
     diagLog('Bắt đầu quét nền toàn bộ lịch sử tin nhóm "'+group+'" (khung Zalo ẩn chạy ngầm không che giao diện, bạn vẫn dùng app bình thường; bấm Dừng quét để giữ phần đã quét)…');
     let topConfirm=0,scanStopped=false,scanComplete=false,scanLimit='',oldestDate='';
+    // Bang chung da di het lich su: phai thay scrollTop di tu gan day ve 0.
+    // User 18:51 18/12/2026: nhom 250 nguoi chi ra 6 nguoi tuong tac, nghi chua
+    // quet het tin. Nguyen nhan kha di nhat: khung cuon chon nham/khong di chuyen
+    // (scrollTop=0 ngay tu dau) thi atTop=true, xac nhan 10 lan roi bao TOI DAU
+    // lich su gia, chi doc duoc man hinh cuoi (~6 nguoi), lai cache ket qua thieu.
+    let syncAttempted=false,startScrollTop=null,minScrollTop=Infinity,maxScrollHeight=0,scanClientHeight=0,movedSteps=0,stuckTop=0,unresolvedMax=0,prevScrollTop=null,syncLimitDate='';
+    const traversed=()=>maxScrollHeight>0&&scanClientHeight>0&&(maxScrollHeight<=scanClientHeight*1.6||(startScrollTop!==null&&startScrollTop>200&&minScrollTop<=4&&movedSteps>=2));
     for(let step=0;step<2500;step++){
      if(step%8===0)await waitSecurityCheck(ctx.view,m=>$('loadStatus').textContent=m,()=>memberScanStop);
      if(memberScanStop){scanStopped=true;diagLog('User bấm Dừng quét ở bước '+(step+1)+': giữ '+counts.size+' người / '+seenMsg.size+' tin đã quét được của nhóm "'+group+'" (chưa quét hết lịch sử).');break;}
@@ -2009,18 +2092,62 @@ $('loadMembersBtn').onclick=async()=>{
      if(res&&res.error)throw new Error('Bước đọc tin nhắn nhóm '+group+': '+res.error);
      const beforeMsgs=seenMsg.size,beforeNames=counts.size;absorb(res);diag=res;lastDiag=res;if(res.oldestDate)oldestDate=res.oldestDate;
      const heightChanged=res.scrollHeight&&res.scrollHeight!==lastHeight;lastHeight=res.scrollHeight||lastHeight;
-     const progressed=seenMsg.size>beforeMsgs||counts.size>beforeNames||heightChanged;
+     if(startScrollTop===null&&typeof res.scrollTopBefore==='number')startScrollTop=res.scrollTopBefore;
+     if(typeof res.scrollTop==='number')minScrollTop=Math.min(minScrollTop,res.scrollTop);
+     if(res.scrollHeight)maxScrollHeight=Math.max(maxScrollHeight,res.scrollHeight);
+     if(res.clientHeight)scanClientHeight=res.clientHeight;
+     if(res.scrollMoved>4)movedSteps++;
+     if(res.unresolvedAvatars)unresolvedMax=Math.max(unresolvedMax,res.unresolvedAvatars);
+     if(res.syncLimitDate&&res.syncLimitDate!==syncLimitDate){syncLimitDate=res.syncLimitDate;diagLog('⚠ GIỚI HẠN ĐỒNG BỘ ZALO WEB: Zalo hiện mốc chỉ tìm/quét được tin từ ngày '+syncLimitDate+' trở đi trên web (tin trước đó Zalo yêu cầu Zalo PC). App KHÔNG bật/liên quan Zalo PC theo chốt của bạn và KHÔNG khẳng định đã quét hết lịch sử nhóm — kết quả chỉ gồm phần lịch sử Zalo Web đã đồng bộ.');}
+     const scrollProgressed=prevScrollTop!==null&&typeof res.scrollTop==='number'&&res.scrollTop<prevScrollTop-4;
+     if(typeof res.scrollTop==='number')prevScrollTop=res.scrollTop;
+     const progressed=seenMsg.size>beforeMsgs||counts.size>beforeNames||heightChanged||scrollProgressed;
      const pct=res.scrollHeight?Math.max(0,Math.min(100,Math.round(100-(res.scrollTop/Math.max(1,res.scrollHeight))*100))):0;
      $('loadStatus').textContent='🔄 Đang quét nền toàn bộ lịch sử nhóm '+group+': đã thấy '+counts.size+' người tương tác / '+seenMsg.size+' tin'+(oldestDate?' · tin cũ nhất đang thấy: '+oldestDate:'')+' · đã quét ~'+pct+'% về đầu lịch sử (bước '+(step+1)+'). Bạn vẫn dùng app bình thường, hoặc bấm Dừng quét để giữ phần đã quét.';
      if(step%4===3||counts.size!==beforeNames)renderTargetList();
      if(step%20===19)diagLog('Quét nền bước '+(step+1)+': '+counts.size+' người / '+seenMsg.size+' tin | scrollTop='+Math.round(res.scrollTop||0)+'/'+Math.round(res.scrollHeight||0)+' atTop='+!!res.atTop+' | '+diagSummary(res));
      // Banh xe chuot that de kich nap tin cu khi danh sach ao khong tu nap
      if(step%2===1){try{ctx.view.sendInputEvent({type:'mouseWheel',x:Math.round((res.paneLeft||340)+260),y:320,deltaY:-1200});}catch(e){}}
+     if(res.atTop&&syncLimitDate&&!syncAttempted){
+      syncAttempted=true;
+      const beforeSync={msgs:seenMsg.size,height:maxScrollHeight,oldest:oldestDate,limit:syncLimitDate};
+      const started=await tryPhoneSync(ctx.view,m=>$('loadStatus').textContent=m);
+      if(started){
+       for(let w=0;w<45&&!memberScanStop;w++){
+        await new Promise(r=>setTimeout(r,2000));
+        let r2=null;try{r2=await ctx.view.executeJavaScript(memberStepScript(false,group),true);}catch(e){}
+        if(r2){absorb(r2);if(r2.oldestDate)oldestDate=r2.oldestDate;
+         if(seenMsg.size>beforeSync.msgs||(r2.scrollHeight||0)>beforeSync.height+200||(r2.syncLimitDate&&r2.syncLimitDate!==beforeSync.limit)){
+          diagLog('Đồng bộ từ điện thoại CÓ nạp thêm lịch sử: trước '+beforeSync.msgs+' tin/'+Math.round(beforeSync.height)+'px/mốc '+beforeSync.limit+' → sau '+seenMsg.size+' tin/'+Math.round(r2.scrollHeight||0)+'px/mốc '+(r2.syncLimitDate||'không còn banner')+', tin cũ nhất '+(oldestDate||'?')+'. Quét tiếp phần mới nạp.');
+          syncLimitDate=r2.syncLimitDate||'';backgroundOverlay(ctx.view);break;}
+        }
+        if(w===44)diagLog('Chờ đồng bộ từ điện thoại 90 giây: chưa thấy lịch sử nạp thêm (trước '+beforeSync.msgs+' tin/mốc '+beforeSync.limit+', sau '+seenMsg.size+' tin/mốc '+syncLimitDate+'). Giới hạn 14 ngày của Zalo Web vẫn còn.');
+       }
+       if(seenMsg.size>beforeSync.msgs)continue;
+      }
+      backgroundOverlay(ctx.view);
+     }
+     if(res.atTop&&syncLimitDate){
+      scanLimit='giới hạn đồng bộ Zalo Web: chỉ quét được tin từ ngày '+syncLimitDate+' trở đi, tin trước ngày đó Zalo Web chưa đồng bộ (Zalo yêu cầu Zalo PC — app không bật/liên quan Zalo PC), nên chưa khẳng định quét hết lịch sử nhóm';
+      diagLog('⚠ Tới mốc giới hạn đồng bộ Zalo Web của nhóm "'+group+'": '+scanLimit+'. Đã quét '+seenMsg.size+' tin / '+counts.size+' người trong phần đã đồng bộ'+(oldestDate?', tin cũ nhất thấy: '+oldestDate:'')+'. Kết quả KHÔNG cache như đã đủ toàn bộ lịch sử.');
+      break;
+     }
+     if(res.atTop&&!traversed()&&maxScrollHeight>scanClientHeight*1.6){
+      // O "dinh" nhung chua tung di chuyen qua lich su dai: khung cuon khong
+      // di chuyen/khong phai khung tin. Leo thang banh xe + PageUp, khong
+      // bao gio ket luan toi dau lich su o trang thai nay.
+      stuckTop++;
+      if(stuckTop===1||stuckTop%3===0)diagLog('⚠ Khung cuộn tin đang ở đỉnh (scrollTop='+Math.round(res.scrollTop||0)+') nhưng chưa đi qua lịch sử: bắt đầu ở '+(startScrollTop===null?'?':Math.round(startScrollTop))+'/'+Math.round(maxScrollHeight)+', bước cuộn di chuyển được '+movedSteps+' — chưa thể kết luận tới đầu lịch sử, đang thử bánh xe chuột + PageUp (lần '+stuckTop+').');
+      try{ctx.view.sendInputEvent({type:'mouseWheel',x:Math.round((res.paneLeft||340)+260),y:320,deltaY:-2000});}catch(e){}
+      try{ctx.view.sendInputEvent({type:'keyDown',keyCode:'PageUp'});ctx.view.sendInputEvent({type:'keyUp',keyCode:'PageUp'});}catch(e){}
+      if(stuckTop>=8){scanLimit='khung cuộn tin không di chuyển được về đầu lịch sử (scrollTop đứng ở '+Math.round(res.scrollTop||0)+' trong khi lịch sử dài '+Math.round(maxScrollHeight)+'px, chỉ đọc được phần đang hiện) — Zalo Web/panel thông tin có thể đang chặn cuộn, kết quả chưa hết';diagLog('⚠ Quét nền dừng CHƯA HẾT lịch sử nhóm "'+group+'": '+scanLimit+'. Giữ '+counts.size+' người / '+seenMsg.size+' tin đã quét. Kết quả KHÔNG cache như đã đủ.');break;}
+      await new Promise(r=>setTimeout(r,1200));continue;
+     }
      if(res.atTop){
       if(progressed){topConfirm=0;}
       else{topConfirm++;
        // O dau lich su: cho lau hon de tin cu nap, xac nhan nhieu lan moi dung
-       if(topConfirm>=10){scanComplete=true;diagLog('Đã tới đầu lịch sử đọc được của nhóm "'+group+'" và xác nhận 10 lần (chờ 1,5 giây/lần + bánh xe chuột thật) không còn tin cũ nạp thêm: quét TOÀN BỘ '+seenMsg.size+' tin / '+counts.size+' người'+(oldestDate?', tin cũ nhất thấy: '+oldestDate:'')+'.');break;}
+       if(topConfirm>=10&&traversed()){scanComplete=true;diagLog('Đã tới đầu lịch sử đọc được của nhóm "'+group+'" và xác nhận 10 lần (chờ 1,5 giây/lần + bánh xe chuột thật) không còn tin cũ nạp thêm: quét TOÀN BỘ '+seenMsg.size+' tin / '+counts.size+' người'+(oldestDate?', tin cũ nhất thấy: '+oldestDate:'')+'.');break;}
        try{ctx.view.sendInputEvent({type:'mouseWheel',x:Math.round((res.paneLeft||340)+260),y:320,deltaY:-1600});}catch(e){}
        await new Promise(r=>setTimeout(r,1500));continue;}
      }else topConfirm=0;
@@ -2032,10 +2159,14 @@ $('loadMembersBtn').onclick=async()=>{
     if(scanStopped)scanLimit='bạn đã bấm Dừng quét';
     if(!scanComplete)allComplete=false;
     const groupTotal=(loadedGroups.find(x=>x.name===group)||{}).members||0;
-    const report='Nhóm "'+group+'": '+counts.size+' người tương tác / '+seenMsg.size+' tin'+(groupTotal?' (đối chiếu: nhóm có '+groupTotal+' thành viên)':'')+(oldestDate?' · tin cũ nhất thấy: '+oldestDate:'')+(scanComplete?' · ✅ ĐÃ TỚI ĐẦU lịch sử đọc được':' · ⚠ CHƯA HẾT lịch sử: '+(scanLimit||'đạt giới hạn bước quét'));
+    const report='Nhóm "'+group+'": '+counts.size+' người tương tác / '+seenMsg.size+' tin'+(groupTotal?' (đối chiếu: nhóm có '+groupTotal+' thành viên)':'')+(oldestDate?' · tin cũ nhất thấy: '+oldestDate:' · chưa thấy mốc ngày tin cũ nhất')+' · cuộn đã đi từ '+(startScrollTop===null?'?':Math.round(startScrollTop))+' về '+(minScrollTop===Infinity?'?':Math.round(minScrollTop))+'/'+Math.round(maxScrollHeight)+'px ('+movedSteps+' bước di chuyển)'+(unresolvedMax?' · ⚠ '+unresolvedMax+' avatar không đọc được tên người gửi (có thể sót người)':'')+(mentionFiltered?' · đã loại '+mentionFiltered+' mention @tên/hashtag':'') +(syncLimitDate?' · ⚠ GIỚI HẠN ĐỒNG BỘ ZALO WEB: chỉ có tin từ '+syncLimitDate+' trở đi':'')+(scanComplete?' · ✅ ĐÃ TỚI ĐẦU lịch sử đọc được':' · ⚠ CHƯA HẾT lịch sử: '+(scanLimit||'đạt giới hạn bước quét'));
     scanReports.push(report);diagLog('ĐỐI CHIẾU QUÉT: '+report);
     diagLog('Đọc xong nhóm "'+group+'": '+counts.size+' thành viên đã tương tác (đã loại '+mentionFiltered+' mention @tên/hashtag lẫn trong nội dung tin, chỉ giữ người gửi thật)'+(visibleMembers.length?' (lọc từ '+visibleMembers.length+' thành viên hiển thị đã tải trước)':'')+' | '+diagSummary(lastDiag));
-    counts.forEach((interactions,name)=>all.push({name,interactions,group,category:'Thành viên tương tác',owner:ctx.nick.name,role:roleByName.get(name)||''}));
+    const freshList=[...counts.entries()].map(([name,interactions])=>({name,interactions}));
+    const hist=mergeMemberHistory(loadMemberHistory(ctx.nick.id,group),freshList);
+    saveMemberHistory(ctx.nick.id,group,hist.merged);
+    diagLog('Tích lũy lịch sử tương tác nhóm "'+group+'": lần quét này '+freshList.length+' người, kho tích lũy qua các lần quét '+hist.merged.length+' người (thêm mới '+hist.added+' người). Giữ nguyên phiên/profile nick và quét định kỳ thì kho này vượt dần cửa sổ 14 ngày của Zalo Web; đổi profile/đăng nhập lại có thể reset mốc đồng bộ.');
+    hist.merged.forEach(m=>all.push({name:m.name,interactions:m.interactions,group,category:'Thành viên tương tác',owner:ctx.nick.name,role:roleByName.get(m.name)||''}));
    }
    const seen=new Map();
    all.forEach(m=>{const k=m.group+'|'+m.name;if(!seen.has(k)||seen.get(k).interactions<m.interactions)seen.set(k,m)});
