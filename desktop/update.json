@@ -1,6 +1,6 @@
 {
-  "version": "0.5.32",
+  "version": "0.5.33",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "68c00287d3fc6c11bc5f15cf44209259e66772db59963a9404042a44db746b83",
-  "notes": "Loc thanh vien la LOAI TRU (Ban be/Quan tri vien/Khach cu/Khach moi/Thanh vien thuong) phan loai that; quet tuong tac + quet nhom chay nen toan bo co tien do X/ky vong; quet moi luon quet lai thay ket qua cu, loi khong tra nhom cu, chi giu lua chon link moi."
+  "appAsarSha256": "0de5b5c3dc8812a3501018b57ee6087aed4ca9d6188334e70de40b53e3a72159",
+  "notes": "Popup Kiem tra bao mat la cua Zalo (xac minh nguoi that khi qua proxy/IP la): app tam dung quet, dua khung Zalo ra truoc giai thich ro de ban tu xu ly trong phien web, xong tu quet tiep; khong tu vuot kiem tra bao mat. Kem loc loai tru + quet nen toan bo v0.5.32."
 }
