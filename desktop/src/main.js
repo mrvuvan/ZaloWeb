@@ -91,14 +91,25 @@ function createWindow() {
     }
   });
   mainWindow.webContents.setUserAgent(CHROME_UA);
-  // Popup cua webview (nut 'Dung ban web'...) mo ngay trong cung webview/phien proxy,
-  // khong mo cua so Electron roi.
-  mainWindow.webContents.on('did-attach-webview', (_e, guest) => {
-    guest.setUserAgent(CHROME_UA);
-    guest.setWindowOpenHandler(({ url }) => {
-      if (/^https?:\/\//i.test(url)) guest.loadURL(url);
+  // Chan mo ung dung ngoai/deep-link (zalo://, intent://...): trang link nhom
+  // zalo.me/g bam 'Tham gia nhom/Mo Zalo' bat Zalo PC cua user (loi that
+  // v0.5.30, goi loi 16:40 18/12/2026). Chi http/https trong khung nick.
+  const guardContents = (contents) => {
+    contents.setWindowOpenHandler(({ url }) => {
+      if (/^https?:\/\//i.test(url) && contents.getType() === 'webview') contents.loadURL(url);
       return { action: 'deny' };
     });
+    const blockExternal = (event, url) => {
+      if (url && !/^https?:\/\//i.test(url)) event.preventDefault();
+    };
+    contents.on('will-navigate', blockExternal);
+    contents.on('will-redirect', blockExternal);
+  };
+  guardContents(mainWindow.webContents);
+  // Popup cua webview mo ngay trong cung webview/phien proxy, khong cua so roi.
+  mainWindow.webContents.on('did-attach-webview', (_e, guest) => {
+    guest.setUserAgent(CHROME_UA);
+    guardContents(guest);
   });
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
 }

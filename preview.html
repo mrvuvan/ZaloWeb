@@ -37,7 +37,7 @@
 <section class="card" data-section="linkload" hidden><h2>5. LOAD NHÓM THEO LINK</h2>
 <div class="pane" style="text-align:center;padding:36px 18px">
 <p style="font-size:18px"><b>Dán link nhóm là đường chính, dễ dùng nhất</b></p>
-<p class="muted">Vào mục <b>4. Nhóm</b> → dự án Nhắn tin/Kết bạn/Mời vào nhóm → ô <b>Dán link nhóm</b> ở đầu Danh sách nhóm: dán link dạng https://zalo.me/g/… rồi bấm <b>Thêm nhóm từ link</b>. App mở đúng nhóm bằng nick đã đăng nhập, thêm nhóm vào danh sách và chọn sẵn để Tải thành viên tương tác. Chỉ nhóm nick mở được; không bóc thành viên ẩn.</p>
+<p class="muted">Vào mục <b>4. Nhóm</b> → dự án Nhắn tin/Kết bạn/Mời vào nhóm → ô <b>Dán link nhóm</b> ở đầu Danh sách nhóm: dán link dạng https://zalo.me/g/… rồi bấm <b>Quét link nhóm</b>. App mở đúng nhóm bằng nick đã đăng nhập, thêm nhóm vào danh sách và chọn sẵn để Tải thành viên tương tác. Chỉ nhóm nick mở được; không bóc thành viên ẩn.</p>
 </div></section>
 <section class="card" data-section="campaigns" hidden><h2>QUẢN LÝ CHIẾN DỊCH</h2>
 <p>Tất cả chiến dịch từ Bạn bè và Nhóm nằm tại đây. Dữ liệu được lưu bền trên PC; mở lại app vẫn còn. Hàng đợi hiện là thủ công/mô phỏng, chưa tự gửi/kết bạn/mời hàng loạt thật.</p>
@@ -75,9 +75,9 @@
 <div id="campaignNicks"></div></div>
 <p id="loadStatus" class="muted" style="white-space:pre-wrap"></p><details id="loadDiagWrap" hidden><summary>Chẩn đoán tải dữ liệu (kẹt bước nào, khung chat đang thấy gì)</summary><pre id="loadDiag" style="white-space:pre-wrap;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;max-height:260px;overflow:auto;font-size:12px"></pre><button type="button" class="secondary" id="copyDiagBtn">Sao chép chẩn đoán gửi Muse</button> <button type="button" id="packDiagBtn">Đóng gói lỗi gửi Muse</button> <span id="copyDiagStatus" class="muted"></span></details><div class="pane" id="groupPane" style="margin-top:14px" hidden><h3 id="groupPaneTitle">Danh sách nhóm</h3>
 <div class="pane" style="background:#eaf3ff;margin-bottom:12px"><b>⭐ Thêm nhóm bằng link (đường chính, dễ dùng)</b>
-<p class="muted" style="margin:6px 0">Dán link nhóm dạng https://zalo.me/g/… (mỗi dòng một link) rồi bấm Thêm nhóm từ link. App mở đúng nhóm bằng nick đã đăng nhập ở trên, thêm vào danh sách bên dưới và chọn sẵn để Tải thành viên tương tác. Tải danh sách nhóm toàn bộ vẫn giữ ở nút Tải nhóm nếu cần. Chỉ nhóm nick mở được; không bóc thành viên ẩn.</p>
+<p class="muted" style="margin:6px 0">Dán link nhóm dạng https://zalo.me/g/… (mỗi dòng một link) rồi bấm Quét link nhóm. App quét đúng tên nhóm ngay trong khung Zalo của nick ở trên (không bật Zalo máy tính), thêm vào danh sách bên dưới và chọn sẵn để Tải thành viên tương tác. Tải danh sách nhóm toàn bộ vẫn giữ ở nút Tải nhóm nếu cần. Chỉ nhóm nick mở được; không bóc thành viên ẩn.</p>
 <textarea id="groupLinkInput" rows="2" style="width:94%" placeholder="Dán link nhóm vào đây, ví dụ https://zalo.me/g/xxxxxxxx"></textarea>
-<div><button id="addGroupLinkBtn">Thêm nhóm từ link</button> <span id="groupLinkStatus" class="muted"></span></div></div>
+<div><button id="addGroupLinkBtn">🔍 Quét link nhóm</button> <span id="groupLinkStatus" class="muted"></span></div></div>
 <div><input id="groupFilter" placeholder="Tìm tên nhóm (không cần dấu)" style="width:34%"> <button id="groupSearchBtn" class="secondary">Tìm kiếm</button> <button id="groupClearFilter" class="secondary">Xóa lọc</button> <label><input type="checkbox" id="selectAllGroups"> <span id="selectAllGroupsLabel">Chọn tất cả</span></label> <button id="loadMembersBtn" style="float:right">Tải thành viên tương tác</button></div>
 <p id="groupSummary" class="muted" style="margin:8px 0">Chưa tải nhóm. Bấm nút tải ở khối nick để nạp nhóm.</p>
 <div id="groupList" class="targetList" style="max-height:540px">Bấm nút tải ở khối nick để nạp nhóm.</div></div>
@@ -226,14 +226,13 @@ async function confirmOpenNick(force){
  pendingLogin=null;$('loginPanel').hidden=true;$('loginPassword').value='';
  openAccountId=a.id;$('webviewTitle').textContent=`${a.name} — ${p.name}`;
  const hostEl=$('webviewHost');hostEl.innerHTML='';
- const view=document.createElement('webview');view.id='zaloWebview';
+ const view=guardWebview(document.createElement('webview'));view.id='zaloWebview';
  view.setAttribute('partition',partition);view.setAttribute('allowpopups','');view.setAttribute('useragent','Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
  view.style.cssText='width:100%;height:720px;background:white;border:1px solid #cbd5e1;border-radius:10px';
  $('webviewStatus').textContent='Đang tải QR đăng nhập Zalo… Nếu quá 30 giây chưa hiện QR, kiểm tra proxy/mật khẩu rồi bấm Tải lại QR.';
  view.addEventListener('did-start-loading',()=>{view.dataset.loadFailed=''});
  view.addEventListener('did-finish-load',()=>{if(view.dataset.loadFailed)return;let url='';try{url=view.getURL()}catch(e){}if(url.includes('chat.zalo.me')&&!url.includes('id.zalo.me')){a.logged=true;save();render();$('webviewStatus').textContent='Đã đăng nhập. Khung Zalo của nick nằm tại mục 2 này; mục 1 chỉ còn danh sách nick. Mục 1 đăng nhập thêm nick khác sẽ tự đóng khung này, phiên nick đã lưu bền không mất.'}else{$('webviewStatus').textContent='Đã tải trang Zalo. Quét mã QR bằng điện thoại để đăng nhập.'}});
  view.addEventListener('did-fail-load',e=>{if(e.errorCode===-3)return;view.dataset.loadFailed='1';const hint=(e.errorDescription||'').includes('PROXY')?' Proxy không kết nối được: đóng nick, bấm Đăng nhập trong app rồi Kiểm tra proxy để biết proxy chết, sai mật khẩu hay sai giao thức HTTP/SOCKS5.':'';$('webviewStatus').textContent=`Lỗi tải Zalo (${e.errorDescription||e.errorCode}).${hint}`});
- view.addEventListener('new-window',e=>{e.preventDefault();if(e.url&&/^https?:\/\//i.test(e.url))view.src=e.url});
  hostEl.appendChild(view);view.src='https://id.zalo.me/account?continue=https%3A%2F%2Fchat.zalo.me%2F';
  showSection('manage');$('webviewCard').hidden=false;renderManage();
  $('webviewCard').scrollIntoView({behavior:'smooth',block:'start'});
@@ -487,7 +486,7 @@ function openProject(section,id){
  try{const savedLinks=JSON.parse(localStorage.getItem('zaloweb-link-groups')||'[]');savedLinks.forEach(g=>{if(g&&g.name&&g.link&&!loadedGroups.some(x=>x.name===g.name)){loadedGroups.push({name:g.name,members:g.members||'—',owner:g.owner||'',category:'Nhóm từ link (thật)',link:g.link,nickId:g.nickId||''});checkedGroups.add(g.name);}});if(loadedGroups.length)groupLoadInfo={nick:loadedGroups[0].owner,expected:0,complete:true,loadedAt:'nhóm từ link đã lưu'};}catch(e){}
  $('campaignTargets').value='';$('targetFilter').value='';$('groupFilter').value='';
  const kind=projectKind();
- $('memberSourceNote').innerHTML=kind==='member'?'<h3>Nguồn thành viên</h3><p class="muted">Đường chính: chọn nick → dán link nhóm ở đầu Danh sách nhóm → Thêm nhóm từ link (nhóm được chọn sẵn) → Tải thành viên tương tác. Hoặc Tải nhóm toàn bộ rồi tích chọn nhóm.</p>':'';
+ $('memberSourceNote').innerHTML=kind==='member'?'<h3>Nguồn thành viên</h3><p class="muted">Đường chính: chọn nick → dán link nhóm ở đầu Danh sách nhóm → Quét link nhóm (nhóm được chọn sẵn) → Tải thành viên tương tác. Hoặc Tải nhóm toàn bộ rồi tích chọn nhóm.</p>':'';
  $('projectOptions').innerHTML=
   kind==='group-message'?'<label><input id="mentionAll" type="checkbox"> Mention @All</label> <label><input id="dedupeGroups" type="checkbox" checked> Lọc trùng nhóm</label>':
   kind==='group-join'?'<label><input id="joinAll" type="checkbox" checked> Tham gia hết</label> <label><input id="dedupeGroups" type="checkbox" checked> Lọc trùng nhóm</label>':
@@ -621,6 +620,36 @@ async function realClick(view,pt,doubleClick){
   }
   return true;
  }catch(e){diagLog('Bấm chuột thật lỗi: '+e.message);return false;}
+}
+// Chan mo ung dung ngoai/deep-link (zalo://, intent://...): trang link nhom
+// zalo.me/g bam 'Tham gia nhom/Mo Zalo' bat Zalo PC cua user (loi that v0.5.30,
+// goi loi 16:40 18/12/2026). Chi cho dieu huong http/https trong khung nick.
+function guardWebview(view){
+ if(!view||view.dataset&&view.dataset.deepLinkGuard)return view;
+ try{if(view.dataset)view.dataset.deepLinkGuard='1';}catch(e){}
+ const block=(e,url)=>{const u=String(url||(e&&e.url)||'');
+  if(u&&!/^https?:\/\//i.test(u)){try{e.preventDefault();}catch(err){}
+   diagLog('Đã chặn mở ứng dụng ngoài/deep-link từ khung Zalo: '+u.slice(0,60)+' (chỉ mở trong app).');return true;}return false;};
+ try{view.addEventListener('will-navigate',e=>block(e,e.url));}catch(e){}
+ try{view.addEventListener('will-redirect',e=>block(e,e.url));}catch(e){}
+ try{view.addEventListener('new-window',e=>{e.preventDefault();if(e.url&&/^https?:\/\//i.test(e.url))view.src=e.url;else block(e,e.url);});}catch(e){}
+ return view;
+}
+async function ensureChatPage(view,onStatus){
+ let url='';try{url=await view.executeJavaScript('location.href',true);}catch(e){}
+ if(url&&url.includes('chat.zalo.me'))return true;
+ diagLog('Khung Zalo đang ở trang '+(url||'chưa rõ').slice(0,70)+' — quay về chat.zalo.me của nick trước khi mở nhóm (không mở theo tên trên trang link).');
+ if(onStatus)onStatus('Đang quay về Zalo Web của nick để mở đúng nhóm…');
+ try{view.src='https://chat.zalo.me/';}catch(e){return false;}
+ const t0=Date.now();
+ while(Date.now()-t0<30000){
+  await new Promise(r=>setTimeout(r,500));
+  try{const st=await view.executeJavaScript('({url:location.href,count:document.querySelectorAll("div").length})',true);
+   if(st.url&&st.url.includes('id.zalo.me')&&Date.now()-t0>6000)throw new Error('Phiên nick chưa đăng nhập hoặc đã hết hạn (Zalo chuyển về trang quét QR). Vào mục 1 đăng nhập lại nick này.');
+   let curSrc='';try{curSrc=view.src||'';}catch(e){} if(((st.url&&st.url.includes('chat.zalo.me'))||String(curSrc).includes('chat.zalo.me'))&&st.count>50){await new Promise(r=>setTimeout(r,600));return true;}
+  }catch(e){if(/chưa đăng nhập/.test(e.message))throw e;}
+ }
+ return false;
 }
 document.addEventListener('click',async e=>{if(e.target&&e.target.id==='copyDiagBtn'){try{await navigator.clipboard.writeText(loadDiagLines.join('\n'));$('copyDiagStatus').textContent='Đã sao chép chẩn đoán.';}catch(err){$('copyDiagStatus').textContent='Không sao chép tự động được, hãy bôi đen khung chẩn đoán để copy.';}}});
 // ===== Dong goi loi gui Muse (giong tool cai game): ZIP chan doan, khong mat khau/cookie/token/noi dung tin =====
@@ -1029,6 +1058,7 @@ async function gotoMessages(view,onStatus){
 }
 async function openGroupInView(view,group,onStatus,shouldAbort){
  const say=m=>{if(onStatus)onStatus(m);diagLog(m);};
+ guardWebview(view);await ensureChatPage(view,onStatus);
  const aborted=()=>shouldAbort&&shouldAbort();
  // 1) Danh ba -> Danh sach nhom: bam nhieu diem tren dong nhom, xac minh khung chat
  if(await gotoContacts(view,'groups',onStatus)){
@@ -1086,9 +1116,9 @@ function memberStepScript(scrollUp,groupName){
  return `(()=>{try{
  const out=[];const bad=/^(zalo|tin nhắn|ghi chú|nội quy|đã xem|đã nhận|hôm qua|hôm nay|thứ \\d|chủ nhật|\\d{1,2}:\\d{2}|thành viên|nhóm|cộng đồng|trả lời|chuyển tiếp|ghim|bỏ ghim|thu hồi|xóa|biểu cảm|thích|yêu thích|haha|wow|buồn|phẫn nộ|danh bạ|danh sách nhóm|danh sách bạn bè|tìm kiếm|tất cả|chưa đọc|phân loại|thông tin nhóm|nhắn tin|gửi tin nhắn|chat)$/i;
  const W=window.innerWidth,H=window.innerHeight;
- const scrollers=[...document.querySelectorAll('div,section,ul')].filter(d=>{const r=d.getBoundingClientRect();return d.scrollHeight>d.clientHeight+120&&d.clientHeight>220&&d.clientWidth>=340&&r.left>=180&&r.top<220}).sort((a,b)=>(b.scrollHeight*b.clientWidth)-(a.scrollHeight*a.clientWidth));
+ const scrollers=[...document.querySelectorAll('div,section,ul')].filter(d=>{const r=d.getBoundingClientRect();return d.scrollHeight>d.clientHeight+120&&d.clientHeight>220&&d.clientWidth>=400&&r.left>=40&&r.top<220}).sort((a,b)=>(b.clientWidth-a.clientWidth)||(b.scrollHeight-a.scrollHeight));
  const sc=scrollers[0];
- const paneLeft=sc?Math.max(180,sc.getBoundingClientRect().left):Math.min(340,Math.max(240,W*0.28));
+ const paneLeft=sc?Math.max(40,sc.getBoundingClientRect().left):Math.min(340,Math.max(240,W*0.28));
  let header='';const targetName=String(${JSON.stringify(groupName||'')}).toLowerCase();
  const headerCands=[...document.querySelectorAll('div,span,section,header')].map(el=>{const r=el.getBoundingClientRect();const t=(el.innerText||'').trim();let score=0;
   if(r.top<175&&r.left>=paneLeft-20&&r.height>=16&&r.height<175&&t&&t.length<300){score=10;if(targetName&&t.toLowerCase().includes(targetName))score+=100;if(/thành viên|thanh vien|members/i.test(t))score+=25;if(r.top<90)score+=10;score-=Math.abs(r.height-56)/10;}
@@ -1102,7 +1132,7 @@ function memberStepScript(scrollUp,groupName){
    .find(el=>!/mention|tagged|hashtag/i.test(String(el.className||''))&&!/^[@#]/.test((el.innerText||'').trim()));
   if(sender)push((sender.innerText||'').trim().split(/\\n+/)[0],n.innerText,'sender-class');});
  let els=[...document.querySelectorAll('div,li,section')].filter(el=>{const r=el.getBoundingClientRect();
-  return r.left>=paneLeft-30&&r.top>=70&&r.top<H-50&&r.width>=150&&r.width<=Math.max(560,W-paneLeft+80)&&r.height>=24&&r.height<=420&&el.querySelector('img');});
+  return r.left>=paneLeft-30&&r.top>=60&&r.top<H-50&&r.width>=150&&r.width<=Math.max(560,W-paneLeft+80)&&r.height>=24&&r.height<=420&&el.querySelector('img');});
  els=els.filter(el=>!els.some(o=>o!==el&&el.contains(o)));
  const sampleFirstLines=[];
  els.forEach(el=>{const cls=String(el.className||'');if(/\\b(me|self|own|outgoing|mine|from-me)\\b/i.test(cls))return;
@@ -1275,13 +1305,13 @@ async function getNickView(onStatus){
  if(!sel)throw new Error('Bước chọn nick: chưa có nick nào. Vào mục 1 thêm proxy/nick và đăng nhập trước.');
  const {p,a}=sel;
  if(p.username&&!hasSessionPassword(p))throw new Error('Bước mật khẩu proxy: chưa có mật khẩu proxy đã lưu cho "'+p.name+'". Vào mục 1 bấm Đăng nhập trong app, nhập mật khẩu một lần (app lưu mã hóa) rồi quay lại tải dữ liệu.');
- let view=$('zaloWebview'),temp=false;
+ let view=$('zaloWebview'),temp=false;if(view)guardWebview(view);
  if(!view||openAccountId!==a.id){
   say('Đang tự mở phiên Zalo của nick '+a.name+' (áp proxy '+p.name+')…');
   let partition;
   try{({partition}=await window.zaloweb.setProxy({...p,password:sessionPassword(p),proxyId:p.id,accountId:a.id}));}
   catch(e){throw new Error('Bước áp proxy: không áp được proxy '+p.name+' cho nick '+a.name+': '+e.message)}
-  view=document.createElement('webview');
+  view=guardWebview(document.createElement('webview'));
   view.setAttribute('partition',partition);view.setAttribute('allowpopups','');
   view.setAttribute('useragent','Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
   view.style.cssText='position:fixed;right:12px;bottom:12px;width:min(980px,calc(100vw - 24px));height:min(660px,calc(100vh - 90px));opacity:.98;pointer-events:auto;z-index:900;background:white;border:3px solid #1266d6;border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,.35)';view.title='Khung Zalo đang tải dữ liệu (tự đóng khi xong)';diagLog('Đã mở khung Zalo tạm của nick '+a.name+' (hiện góc dưới phải để bạn thấy app đang thao tác, tự đóng khi tải xong).');
@@ -1444,42 +1474,61 @@ const GROUP_LINK_PROBE=`(()=>{try{
    if(first){name=first;break;}}
  }
  const composer=!![...document.querySelectorAll('textarea,[contenteditable="true"],[role="textbox"]')].find(el=>{const r=el.getBoundingClientRect();const ph=(el.placeholder||'')+' '+((el.getAttribute&&(el.getAttribute('aria-label')||el.getAttribute('data-placeholder')))||'');return r.width>100&&r.top>window.innerHeight*0.4&&!/tìm kiếm|tim kiem|search/i.test(ph);});
- const btnTexts=['nhắn tin','gửi tin nhắn','mở trò chuyện','chat','tham gia nhóm','tham gia','join group','join','mở zalo','mở ứng dụng','tiếp tục'];
+ const btnTexts=['nhắn tin','gửi tin nhắn','mở trò chuyện','chat','tham gia nhóm','tham gia','join group','join'];
  const buttons=[];
  for(const el of document.querySelectorAll('button,a,div,span,[role="button"]')){
   const r=el.getBoundingClientRect();if(r.width<40||r.width>420||r.height<20||r.height>90)continue;
   const t=norm((el.innerText||'').trim().split(/\\n+/)[0]||'');
-  if(btnTexts.includes(t)&&!buttons.some(b=>b.text===t))buttons.push({text:t,click:{x:r.left+r.width/2,y:r.top+r.height/2,w:Math.round(r.width),h:Math.round(r.height)}});
+  const href=String((el.getAttribute&&el.getAttribute('href'))||'');
+  if(btnTexts.includes(t)&&!buttons.some(b=>b.text===t))buttons.push({text:t,href:href.slice(0,80),click:{x:r.left+r.width/2,y:r.top+r.height/2,w:Math.round(r.width),h:Math.round(r.height)}});
  }
  const pending=/đang chờ duyệt|chờ phê duyệt|chờ trưởng nhóm|yêu cầu tham gia đã|pending/i.test(document.body.innerText||'');
  return {url:location.href,title:document.title,name,members,composer,buttons,pending};
 }catch(e){return {error:String(e&&e.message||e),url:location.href,buttons:[]}}})()`;
-async function openGroupByLink(view,link,onStatus){
+async function openGroupByLink(view,link,onStatus,knownName){
+ // Quet link nhom: chi doc dung ten nhom tren trang link + chan deep-link,
+ // KHONG bam 'Tham gia nhom/Mo Zalo' tren zalo.me/g (bam la bat Zalo PC va ket
+ // trang link 50 giay - goi loi that v0.5.30 16:40). Quet xong quay ve
+ // chat.zalo.me mo dung nhom theo ten chinh xac trong khung nick.
  const say=m=>{if(onStatus)onStatus(m);diagLog(m);};
- say('Đang mở link nhóm bằng nick đã đăng nhập: '+link);
+ guardWebview(view);
+ say('Đang quét link nhóm trong khung Zalo của nick (không bật Zalo máy tính): '+link);
  try{view.src=link;}catch(e){throw new Error('Không mở được link nhóm trong khung Zalo: '+e.message);}
  const t0=Date.now();const clicked=new Set();let last=null;
- while(Date.now()-t0<50000){
-  await new Promise(r=>setTimeout(r,750));
-  let pr=null;try{pr=await view.executeJavaScript(GROUP_LINK_PROBE,true);}catch(e){if(!clicked.has('__probeErr')){clicked.add('__probeErr');diagLog('Đọc trang link nhóm lỗi: '+e.message);}continue;}
-  if(!pr||pr.error){if(pr&&pr.error&&!clicked.has('__probeErr')){clicked.add('__probeErr');diagLog('Đọc trang link nhóm lỗi: '+pr.error);}continue;}
+ while(Date.now()-t0<25000){
+  await new Promise(r=>setTimeout(r,700));
+  let pr=null;try{pr=await view.executeJavaScript(GROUP_LINK_PROBE,true);}catch(e){continue;}
+  if(!pr||pr.error)continue;
   last=pr;
   if(pr.url&&pr.url.includes('id.zalo.me')&&Date.now()-t0>6000)throw new Error('Phiên nick chưa đăng nhập hoặc đã hết hạn (link chuyển về trang quét QR). Vào mục 1 đăng nhập lại nick này rồi dán link lại.');
-  if(pr.pending)throw new Error('Nhóm "'+(pr.name||'?')+'" cần trưởng/phó duyệt: nick đã gửi yêu cầu tham gia và đang chờ duyệt, chưa vào được để tải thành viên. Khi được duyệt, dán link lại hoặc Tải nhóm.');
-  if(pr.composer&&pr.name){diagLog('Đã mở đúng khung chat nhóm "'+pr.name+'" từ link'+(pr.members?' ('+pr.members+' thành viên)':'')+'.');return {name:pr.name,members:pr.members||'',url:pr.url};}
-  const order=['nhắn tin','gửi tin nhắn','mở trò chuyện','chat','tham gia nhóm','tham gia','join group','join','tiếp tục','mở zalo','mở ứng dụng'];
-  const btn=order.map(t=>(pr.buttons||[]).find(b=>b.text===t&&!clicked.has(t))).find(Boolean);
-  if(btn&&clicked.size<4){
+  if(pr.pending)throw new Error('Nhóm "'+(pr.name||knownName||'?')+'" cần trưởng/phó duyệt: nick đang chờ duyệt, chưa vào được để tải thành viên. Khi được duyệt, dán link lại hoặc Tải nhóm.');
+  const name=pr.name||knownName||'';
+  if(pr.composer&&name&&pr.url&&pr.url.includes('chat.zalo.me')){
+   diagLog('Đã quét đúng nhóm "'+name+'" từ link và đang ở khung chat'+(pr.members?' ('+pr.members+' thành viên)':'')+'.');
+   return {name,members:pr.members||'',url:pr.url,opened:true};}
+  // Nut nhan tin/chat tren trang link (href http hoac khong href) thi bam;
+  // 'tham gia nhom' tren zalo.me/g la deep-link mo app ngoai -> khong bam.
+  const order=['nhắn tin','gửi tin nhắn','mở trò chuyện','chat'];
+  const btn=order.map(t=>(pr.buttons||[]).find(b=>b.text===t&&!clicked.has(t)&&(!b.href||/^https?:\/\//i.test(b.href)))).find(Boolean);
+  if(btn&&clicked.size<2){
    clicked.add(btn.text);
-   say('Trang link nhóm "'+(pr.name||'chưa rõ tên')+'" hiện nút "'+btn.text+'" — bấm để vào đúng nhóm…');
+   say('Trang link nhóm "'+(name||'chưa rõ tên')+'" hiện nút "'+btn.text+'" — bấm để vào đúng nhóm trong app…');
    await realClick(view,btn.click);
    await new Promise(r=>setTimeout(r,1200));
    continue;
   }
-  if(pr.name&&pr.members&&clicked.size>=1&&Date.now()-t0>15000)break;
+  if(name){
+   const joinBtn=(pr.buttons||[]).find(b=>/tham gia|join/.test(b.text));
+   diagLog('Đã quét đúng tên nhóm "'+name+'" từ link'+(pr.members?' ('+pr.members+' thành viên)':'')+(joinBtn?'; nút "'+joinBtn.text+'" trên trang link là đường mở Zalo máy tính nên app không bấm':'')+'. Quay về Zalo Web của nick để mở đúng nhóm này…');
+   await ensureChatPage(view,onStatus);
+   const opened=await openGroupInView(view,name,onStatus);
+   if(opened){diagLog('Đã mở đúng khung chat nhóm "'+name+'" trong Zalo Web của nick sau khi quét link.');return {name,members:pr.members||'',url:'https://chat.zalo.me/',opened:true};}
+   diagLog('Quét link bắt đúng nhóm "'+name+'" nhưng nick chưa mở được khung chat nhóm này trong Zalo Web (có thể nick chưa tham gia nhóm hoặc nhóm cần duyệt). Nhóm vẫn được thêm/chọn sẵn; khi nick đã vào nhóm, bấm Tải thành viên tương tác lại.');
+   return {name,members:pr.members||'',url:pr.url,opened:false};
+  }
  }
- if(last&&last.name)throw new Error('Đã thấy nhóm "'+last.name+'"'+(last.members?' ('+last.members+' thành viên)':'')+' từ link nhưng nick chưa vào được khung chat (nút thấy: '+((last.buttons||[]).map(b=>b.text).join(', ')||'không có')+', trang: '+String(last.url||'').slice(0,70)+'). Có thể nhóm cần duyệt, link hết hạn hoặc nick chưa tham gia. Bấm Đóng gói lỗi nếu lặp lại.');
- throw new Error('Mở link nhóm chưa thấy tên nhóm/khung chat sau 50 giây (trang: '+String((last&&last.url)||'chưa rõ').slice(0,70)+', nút thấy: '+(((last&&last.buttons)||[]).map(b=>b.text).join(', ')||'không có')+'). Kiểm tra link còn đúng không rồi thử lại; nếu vẫn vậy bấm Đóng gói lỗi gửi Muse.');
+ if(last&&last.name)throw new Error('Đã thấy nhóm "'+last.name+'" từ link nhưng chưa quét/mở được trong app (nút thấy: '+((last.buttons||[]).map(b=>b.text).join(', ')||'không có')+'). Bấm Đóng gói lỗi nếu lặp lại.');
+ throw new Error('Quét link nhóm chưa thấy tên nhóm sau 25 giây (trang: '+String((last&&last.url)||'chưa rõ').slice(0,70)+'). Kiểm tra link còn đúng không rồi thử lại; nếu vẫn vậy bấm Đóng gói lỗi gửi Muse.');
 }
 function saveLinkGroups(){
  try{const rows=loadedGroups.filter(g=>g.link).map(g=>({name:g.name,members:g.members,owner:g.owner,link:g.link,nickId:g.nickId||''}));
@@ -1562,11 +1611,11 @@ $('loadDataBtn').onclick=async()=>{
 $('addGroupLinkBtn').onclick=async()=>{
  const {links,bad}=parseGroupLinks($('groupLinkInput').value);
  const status=$('loadStatus'),linkStatus=$('groupLinkStatus');
- if(!links.length){status.textContent='❌ Chưa thấy link nhóm hợp lệ. Dán link dạng https://zalo.me/g/… vào ô trên rồi bấm Thêm nhóm từ link.'+(bad.length?' Link chưa đúng: '+bad.join(' | '):'');return;}
+ if(!links.length){status.textContent='❌ Chưa thấy link nhóm hợp lệ. Dán link dạng https://zalo.me/g/… vào ô trên rồi bấm Quét link nhóm.'+(bad.length?' Link chưa đúng: '+bad.join(' | '):'');return;}
  $('addGroupLinkBtn').disabled=true;
  loadGeneration++;
- diagReset('Thêm nhóm từ link: '+links.join(' | '));
- status.textContent='Đang mở link nhóm bằng nick đã đăng nhập… (chi tiết ở khung Chẩn đoán tải dữ liệu)';
+ diagReset('Quét link nhóm (không bật Zalo máy tính): '+links.join(' | '));
+ status.textContent='Đang quét link nhóm trong khung Zalo của nick… (chi tiết ở khung Chẩn đoán tải dữ liệu)';
  const added=[],failed=[];
  try{
   const ctx=await getNickView(m=>status.textContent=m);
@@ -1579,8 +1628,8 @@ $('addGroupLinkBtn').onclick=async()=>{
      if(ix>=0)loadedGroups[ix]={...loadedGroups[ix],...entry};else loadedGroups.unshift(entry);
      checkedGroups.add(r.name);added.push(r.name);
      saveLinkGroups();renderGroupList();
-     diagLog('Đã thêm nhóm "'+r.name+'" từ link vào danh sách và chọn sẵn (nick '+ctx.nick.name+').');
-    }catch(e){failed.push(link+': '+e.message);diagLog('Thêm nhóm từ link thất bại: '+e.message);}
+     diagLog('Đã quét đúng nhóm "'+r.name+'" từ link, thêm vào danh sách và chọn sẵn (nick '+ctx.nick.name+', khung chat '+(r.opened?'đã mở đúng':'chưa mở được')+').');
+    }catch(e){failed.push(link+': '+e.message);diagLog('Quét link nhóm thất bại: '+e.message);}
    }
    if(!ctx.temp){try{ctx.view.src='https://chat.zalo.me/';await new Promise(r=>setTimeout(r,600));}catch(e){}}
   }finally{ctx.cleanup()}
@@ -1588,15 +1637,15 @@ $('addGroupLinkBtn').onclick=async()=>{
  $('addGroupLinkBtn').disabled=false;
  if(added.length&&!failed.length)$('groupLinkInput').value='';
  renderGroupList();
- const msg=(added.length?'✅ Đã thêm '+added.length+' nhóm từ link và chọn sẵn: '+added.join(', ')+'. Bấm Tải thành viên tương tác để tải.':'')+(failed.length?' ❌ Chưa thêm được: '+failed.join(' | '):'')+(bad.length?' Link bỏ qua: '+bad.join(' | '):'');
+ const msg=(added.length?'✅ Đã quét đúng '+added.length+' nhóm từ link và chọn sẵn: '+added.join(', ')+'. Bấm Tải thành viên tương tác để tải.':'')+(failed.length?' ❌ Chưa thêm được: '+failed.join(' | '):'')+(bad.length?' Link bỏ qua: '+bad.join(' | '):'');
  status.textContent=msg;if(linkStatus)linkStatus.textContent=msg;
 };
 $('loadMembersBtn').onclick=async()=>{
  const chosen=checkedGroups.size?[...checkedGroups]:[...document.querySelectorAll('[data-group-check]:checked')].map(x=>x.dataset.groupCheck);
- if(!chosen.length){$('loadStatus').textContent='❌ Chưa chọn nhóm. Dán link nhóm rồi bấm Thêm nhóm từ link, hoặc Tải nhóm rồi tích chọn nhóm, sau đó bấm Tải thành viên tương tác.';return}
+ if(!chosen.length){$('loadStatus').textContent='❌ Chưa chọn nhóm. Dán link nhóm rồi bấm Quét link nhóm, hoặc Tải nhóm rồi tích chọn nhóm, sau đó bấm Tải thành viên tương tác.';return}
  $('loadMembersBtn').disabled=true;
  const sel=selectedCampaignNick();
- const cacheKey=sel?'members-nomention|'+sel.p.id+'|'+sel.a.id+'|'+chosen.slice().sort().join('|'):null; // khoa moi: cache cu co the chua mention @ten
+ const cacheKey=sel?'members-linkscan|'+sel.p.id+'|'+sel.a.id+'|'+chosen.slice().sort().join('|'):null; // khoa moi: cache cu co the chua mention @ten
  if(cacheKey&&loadCache.members.has(cacheKey)){
   loadedTargets=loadCache.members.get(cacheKey);
   $('loadStatus').textContent='Đã có '+loadedTargets.length+' thành viên tương tác tải trong phiên này — dùng lại ngay, không tải lại từ đầu.';
@@ -1612,7 +1661,7 @@ $('loadMembersBtn').onclick=async()=>{
     $('loadStatus').textContent='Đang mở nhóm '+group+'…';
     const linkEntry=loadedGroups.find(x=>x.name===group&&x.link);
     let opened=false;
-    if(linkEntry){try{const r=await openGroupByLink(ctx.view,linkEntry.link,m=>$('loadStatus').textContent=m);opened=!!r;diagLog('Mở nhóm "'+group+'" bằng link đã dán: '+(opened?'đã vào đúng khung chat':'chưa vào được')+'.');}catch(e){diagLog('Mở nhóm bằng link chưa được ('+e.message+'), chuyển sang mở theo tên nhóm.');}}
+    if(linkEntry){try{const r=await openGroupByLink(ctx.view,linkEntry.link,m=>$('loadStatus').textContent=m,group);opened=!!(r&&r.opened);diagLog('Quét/mở nhóm "'+group+'" bằng link đã dán: '+(opened?'đã vào đúng khung chat':'đã bắt đúng tên nhóm nhưng chưa vào được khung chat')+'.');}catch(e){diagLog('Quét link nhóm chưa được ('+e.message+'), quay về Zalo Web mở theo tên nhóm.');}}
     if(!opened)opened=await openGroupInView(ctx.view,group,m=>$('loadStatus').textContent=m);
     if(!opened)throw new Error('Bước mở nhóm: chưa mở được khung chat của nhóm "'+group+'" (đã thử Danh sách nhóm, hội thoại và tìm kiếm tên nhóm). Xem khung Chẩn đoán tải dữ liệu: dòng "Xác minh khung chat" cho biết khung đang thấy gì.');
     // Cap nhat so thanh vien tu tieu de nhom vua mo
@@ -1621,7 +1670,7 @@ $('loadMembersBtn').onclick=async()=>{
     if(visibleMembers.length){loadedTargets=visibleMembers.filter(m=>!/^[@#]/.test(String(m.name).trim())&&!String(m.name).includes('@')).map(m=>({name:m.name,interactions:0,group,category:'Thành viên hiển thị',owner:ctx.nick.name,role:m.role||''}));renderTargetList();}
     // Quay lai khung chat dung nhom de loc thanh vien da tuong tac
     const back=await verifyChatOpened(ctx.view,group,m=>$('loadStatus').textContent=m);
-    if(!back.ok){const reopened=await openGroupInView(ctx.view,group,m=>$('loadStatus').textContent=m);if(!reopened&&!visibleMembers.length)throw new Error('Bước mở lại nhóm: đã thử danh sách thành viên hiển thị nhưng chưa quay lại được khung chat nhóm "'+group+'". Xem khung Chẩn đoán tải dữ liệu.');}
+    if(!back.ok){let reopened=false;if(linkEntry){try{const r=await openGroupByLink(ctx.view,linkEntry.link,m=>$('loadStatus').textContent=m,group);reopened=!!(r&&r.opened);}catch(e){diagLog('Mở lại nhóm bằng link chưa được: '+e.message);}}if(!reopened)reopened=await openGroupInView(ctx.view,group,m=>$('loadStatus').textContent=m);if(!reopened&&!visibleMembers.length)throw new Error('Bước mở lại nhóm: đã thử danh sách thành viên hiển thị nhưng chưa quay lại được khung chat nhóm "'+group+'". Xem khung Chẩn đoán tải dữ liệu.');}
     const counts=new Map(),seenMsg=new Set();let stall=0,lastHeight=0,diag=null;
     let mentionFiltered=0;
     const absorb=res=>{(res.messages||[]).forEach(m=>{const nm=String(m.name||'').trim();if(/^[@#]/.test(nm)||nm.includes('@')){mentionFiltered++;return;} // mention @ten cua nguoi khac gan trong tin, khong phai nguoi gui

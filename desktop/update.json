@@ -1,6 +1,6 @@
 {
-  "version": "0.5.30",
+  "version": "0.5.31",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "69b434ea434e883f4b77a90e4475ebd523fcaa08b922fda3a68d3a1993d27940",
-  "notes": "Ten chien dich nhap/go/luu nhap ben + doi ten trong Quan ly chien dich; dan link nhom zalo.me/g la duong chinh: mo dung nhom bang nick da dang nhap, add vao danh sach chon san de tai thanh vien tuong tac, luu ben nhom tu link."
+  "appAsarSha256": "d79e22e1618f2f9114e2e76a0bac08b66a02a70f5de2152d36da68d36d49b0e9",
+  "notes": "Quet link nhom khong bat Zalo may tinh: chan deep-link/mo ung dung ngoai, nut Quet link nhom bat dung ten nhom trong khung nick roi quay ve chat.zalo.me mo dung nhom; tai thanh vien tuong tac nhom tu link mo lai bang link, doc nguoi gui that loai mention/hashtag."
 }
