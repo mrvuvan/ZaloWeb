@@ -560,7 +560,7 @@ function renderGroupList(){
  const info=groupLoadInfo||{};
  const total=loadedGroups.length,expected=info.expected||0;
  const state=!total?'Chưa tải nhóm. Bấm nút tải ở khối nick để nạp nhóm.':
-  (expected?(total>=expected?'✅ Đủ '+total+'/'+expected+' nhóm':'⚠ Thiếu: đã tải '+total+'/'+expected+' nhóm — bấm Tải nhóm lại để quét lại'):'Đã tải '+total+' nhóm');
+  (expected?(total>=expected?'✅ Đủ '+total+'/'+expected+' nhóm':'⚠ Thiếu: đã tải '+total+'/'+expected+' nhóm sau khi tự quét nhiều lượt — bấm Đóng gói lỗi gửi Muse (hoặc Tải nhóm lại)'):'Đã tải '+total+' nhóm');
  const sum=$('groupSummary');
  if(sum)sum.innerHTML=esc(state)+(info.nick?' · nick '+esc(info.nick):'')+(info.loadedAt?' · lúc '+esc(info.loadedAt):'')+' · đang hiển thị <b>'+rows.length+'</b>'+(q?' khớp lọc':'')+'/'+total+' · đã chọn <b>'+checkedGroups.size+'</b> nhóm'+(checkedGroups.size?' ('+esc([...checkedGroups].slice(0,3).join(', '))+(checkedGroups.size>3?', …':'')+')':'');
  const selAll=$('selectAllGroups'),selLabel=$('selectAllGroupsLabel');
@@ -790,21 +790,27 @@ function contactsStepScript(mode,targetTop){
    const m=t.match(/^(nhóm và cộng đồng|danh sách nhóm|nhóm đang tham gia)\\s*\\((\\d[\\d\\.,]*)\\)$/i);
    if(m){heading=t;expected=parseInt(m[2].replace(/[\\.,]/g,''),10)||0;break;}
   }
-  const scrollers=[...document.querySelectorAll('div,ul,section')].filter(d=>{const r=d.getBoundingClientRect();return d.scrollHeight>d.clientHeight+120&&d.clientHeight>200&&d.clientWidth>=280&&d.clientWidth<1250&&r.left<1100});
+  const scrollers=[...document.querySelectorAll('div,ul,section')].filter(d=>{const r=d.getBoundingClientRect();return d.scrollHeight>d.clientHeight+40&&d.clientHeight>160&&d.clientWidth>=260&&d.clientWidth<1250&&r.left<1100});
   const withRows=scrollers.filter(d=>accepted.some(el=>d.contains(el)));
-  const pool=(withRows.length?withRows:scrollers).sort((a,b)=>b.clientHeight-a.clientHeight||b.scrollHeight-a.scrollHeight);
+  /* v0.5.29 (anh that: 132 nhom chi hien 30): khung cuon phai chon theo QUANG CUON
+     (scrollHeight-clientHeight) lon nhat, khong theo clientHeight. Lop ngoai cao hon
+     nhung quang cuon ngan tung duoc chon truoc, dat scrollTop len lop ngoai khong lam
+     danh sach ao ben trong render them dong. Dat scrollTop len MOI khung chua dong
+     nhom de chac chan danh sach that nhan duoc lenh cuon. */
+  const pool=(withRows.length?withRows:scrollers).sort((a,b)=>((b.scrollHeight-b.clientHeight)-(a.scrollHeight-a.clientHeight))||b.scrollHeight-a.scrollHeight);
   const sc=pool[0];
   let scrollTop=0,scrollHeight=0,clientHeight=0,atBottom=true,center=null;
+  const target=${targetTop===null||targetTop===undefined?'null':Number(targetTop)};
+  if(target!==null){for(const d of pool){try{d.scrollTop=Math.max(0,Math.min(d.scrollHeight-d.clientHeight,target));d.dispatchEvent(new Event('scroll',{bubbles:true}));}catch(e){}}}
   if(sc){
-   const target=${targetTop===null||targetTop===undefined?'null':Number(targetTop)};
-   if(target!==null){sc.scrollTop=Math.max(0,Math.min(sc.scrollHeight-sc.clientHeight,target));sc.dispatchEvent(new Event('scroll',{bubbles:true}));try{sc.dispatchEvent(new WheelEvent('wheel',{bubbles:true,deltaY:240}));}catch(e){}}
    scrollTop=sc.scrollTop;scrollHeight=sc.scrollHeight;clientHeight=sc.clientHeight;
    atBottom=scrollTop+clientHeight>=scrollHeight-4;
    const r=sc.getBoundingClientRect();center={x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),w:Math.round(r.width),h:Math.round(r.height),left:Math.round(r.left),top:Math.round(r.top)};
   }
+  const scrollerInfo=pool.slice(0,4).map(d=>{const r=d.getBoundingClientRect();return Math.round(r.width)+'x'+Math.round(d.clientHeight)+' cuon='+Math.round(d.scrollTop)+'/'+Math.max(0,d.scrollHeight-d.clientHeight)+(withRows.includes(d)?' chua-dong':'')}).join(' ; ');
   const items=[...seen.values()];
   return {url:location.href,items,heading,expected,atBottom,scrollTop,scrollHeight,clientHeight,
-   maxScroll:Math.max(0,scrollHeight-clientHeight),center,
+   maxScroll:Math.max(0,scrollHeight-clientHeight),center,scrollerInfo,visibleRows:accepted.length,
    namesKey:items.map(x=>x.id||x.name).join('|')};
  }catch(e){return {error:String(e&&e.message||e),items:[]}}})()`;
 }
@@ -1324,47 +1330,85 @@ async function sweepContactsList(view,mode,kind,ctx,onStatus,onProgress,loadT0){
  const read=async()=>{const res=await view.executeJavaScript(contactsStepScript(mode,null),true);
   if(res&&res.error)throw new Error('Bước đọc danh sách: '+res.error);
   if(res.expected)expected=res.expected;if(res.heading)heading=res.heading;return res;};
- // Quet theo vi tri xac dinh cua danh sach ao: dat scrollTop tung buoc 0,45 khung,
- // cho render (poll toi khi tap dong thay doi hoac 900ms), doc, lap toi cuoi danh sach.
- // Khong dung som chi vi vai buoc khong co muc moi (render cham qua proxy).
- for(let pass=0;pass<3;pass++){
-  let first=await view.executeJavaScript(contactsStepScript(mode,0),true);
-  await new Promise(r=>setTimeout(r,pass?320:220));
-  first=await read();merge(first);
-  const clientHeight=first.clientHeight||520,maxScroll=first.maxScroll||0;
-  const stepPx=Math.max(240,clientHeight*0.45);
-  const offset=pass===0?0:pass===1?stepPx/2:stepPx/3;
-  diagLog('Quét danh sách '+(kind==='groups'?'nhóm':'bạn bè')+' lượt '+(pass+1)+': kỳ vọng '+(expected||'?')+', đã thấy '+seen.size+', khung cuộn cao '+clientHeight+', cuộn tối đa '+maxScroll+', bước '+Math.round(stepPx)+'px'+(heading?', tiêu đề "'+heading+'"':'')+'.');
-  let prevKey=first.namesKey||'';
-  const positions=[];for(let pos=offset;pos<maxScroll;pos+=stepPx)positions.push(pos);positions.push(maxScroll);
-  for(let i=0;i<positions.length;i++){
-   if(Date.now()-loadT0>110000){diagLog('Quét danh sách quá 110 giây ở lượt '+(pass+1)+' vị trí '+Math.round(positions[i])+'/'+maxScroll+', đã thấy '+seen.size+'/'+(expected||'?')+' — dừng, không cache danh sách thiếu.');return {seen,expected,heading,complete:false};}
-   await view.executeJavaScript(contactsStepScript(mode,positions[i]),true);
-   // Banh xe chuot that tren khung danh sach de danh sach ao render dong moi
-   if(first.center){try{view.sendInputEvent({type:'mouseWheel',x:first.center.x,y:first.center.y,deltaX:0,deltaY:-240,canScroll:true});}catch(e){}}
-   let res=null;
-   for(let poll=0;poll<6;poll++){
-    await new Promise(r=>setTimeout(r,poll===0?(pass?220:120):100));
-    res=await read();const grew=merge(res);
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ const label=kind==='groups'?'Danh sách nhóm':'Danh sách bạn bè';
+ const progress=(pass,pct)=>{if(onProgress)onProgress([...seen.values()]);
+  if(onStatus)onStatus('Đang đọc '+label+' của nick '+ctx.nick.name+': đã thấy '+seen.size+(expected?'/'+expected:'')+(expected?' nhóm':'')+' · quét '+pct+'% (lượt '+(pass+1)+') · '+Math.round((Date.now()-loadT0)/1000)+' giây…');};
+ // v0.5.29 (anh that v0.5.28: tong 132 nhom nhung chi hien 30/132): danh sach
+ // Nhom va cong dong nap theo dot (dot dau ~30 dong, cuon toi day moi nap dot
+ // tiep) va/hoac khung cuon lop ngoai quang ngan. Ban cu quet theo vi tri co
+ // dinh tinh tu maxScroll ban dau (dot 30 dong) roi reset ve dau 3 luot nen
+ // dung o 30. Ban moi: maxScroll DONG (doc lai sau moi buoc, scrollHeight no
+ // ra thi quet tiep), buoc cuon nho 0,32 khung, cho render lau hon qua proxy,
+ // dung o day cho nap dot moi, tu quet toi 6 luot lech buoc khi con thieu,
+ // khong bat user bam Tai lai nhieu lan. Tien do hien X/ky vong tung buoc.
+ const MAX_MS=240000,MAX_PASS=6;
+ for(let pass=0;pass<MAX_PASS;pass++){
+  await view.executeJavaScript(contactsStepScript(mode,0),true);
+  await sleep(pass?450:300);
+  let first=await read();merge(first);
+  const clientHeight=first.clientHeight||520;
+  let maxScroll=first.maxScroll||0;
+  const stepPx=Math.max(150,Math.min(280,clientHeight*0.32));
+  const offset=pass===0?0:stepPx*(pass%3)/3;
+  diagLog('Quét danh sách '+(kind==='groups'?'nhóm':'bạn bè')+' lượt '+(pass+1)+'/'+MAX_PASS+': kỳ vọng '+(expected||'?')+', đã thấy '+seen.size+(expected?'/'+expected:'')+', khung cuộn cao '+clientHeight+', cuộn tối đa hiện tại '+maxScroll+', bước '+Math.round(stepPx)+'px, dòng đang hiện '+(first.visibleRows??'?')+(first.scrollerInfo?', khung cuộn: '+first.scrollerInfo:'')+(heading?', tiêu đề "'+heading+'"':'')+'.');
+  progress(pass,0);
+  let prevKey=first.namesKey||'',pos=offset,step=0,bottomDwell=0;
+  while(true){
+   if(Date.now()-loadT0>MAX_MS){diagLog('Quét danh sách quá '+Math.round(MAX_MS/1000)+' giây ở lượt '+(pass+1)+' vị trí '+Math.round(pos)+'/'+maxScroll+', đã thấy '+seen.size+'/'+(expected||'?')+' — dừng, không cache danh sách thiếu.');return {seen,expected,heading,complete:false};}
+   if(expected&&seen.size>=expected)break;
+   const target=Math.min(pos,maxScroll);
+   await view.executeJavaScript(contactsStepScript(mode,target),true);
+   // Banh xe chuot that tren khung danh sach de danh sach ao render/nap dot moi
+   // (deltaY am = cuon xuong trong Electron, da do VM 18/12/2026)
+   if(first.center){try{view.sendInputEvent({type:'mouseWheel',x:first.center.x,y:first.center.y,deltaX:0,deltaY:-360,canScroll:true});}catch(e){}}
+   let res=null,grew=0;
+   const waits=[160,160,200,240,280,320,360,420];
+   for(let poll=0;poll<waits.length;poll++){
+    await sleep(waits[poll]);
+    res=await read();grew+=merge(res);
+    if(res.maxScroll>maxScroll)maxScroll=res.maxScroll;
     if(grew>0||res.namesKey!==prevKey)break;
    }
    prevKey=res.namesKey||prevKey;
-   if(onProgress)onProgress([...seen.values()]);
-   const pct=maxScroll?Math.min(100,Math.round(100*positions[i]/maxScroll)):100;
-   if(onStatus&&(i%4===0||i===positions.length-1))onStatus('Đang đọc '+(kind==='groups'?'Danh sách nhóm':'Danh sách bạn bè')+' của nick '+ctx.nick.name+': đã thấy '+seen.size+(expected?'/'+expected:'')+' · quét '+pct+'% (lượt '+(pass+1)+') · '+Math.round((Date.now()-loadT0)/1000)+' giây…');
-   if(i%12===11||i===positions.length-1)diagLog('Quét lượt '+(pass+1)+' vị trí '+Math.round(positions[i])+'/'+maxScroll+' ('+pct+'%): kỳ vọng '+(expected||'?')+', đã thấy '+seen.size+', giây '+Math.round((Date.now()-loadT0)/1000)+'.');
-   if(expected&&seen.size>=expected)break;
+   if(res.center)first.center=res.center;
+   step++;
+   const pct=maxScroll?Math.min(100,Math.round(100*target/maxScroll)):100;
+   progress(pass,pct);
+   if(step%10===0)diagLog('Quét lượt '+(pass+1)+' vị trí '+Math.round(target)+'/'+maxScroll+' ('+pct+'%): kỳ vọng '+(expected||'?')+', đã thấy '+seen.size+(expected?'/'+expected:'')+', giây '+Math.round((Date.now()-loadT0)/1000)+'.');
+   if(pos>=maxScroll){
+    // O day danh sach: neu con thieu so voi ky vong, dung cho Zalo nap dot
+    // tiep (scrollHeight no ra) roi quet tiep ngay trong cung luot.
+    if(!expected||seen.size>=expected)break;
+    bottomDwell++;
+    diagLog('Đã tới đáy lượt '+(pass+1)+' nhưng mới thấy '+seen.size+'/'+expected+' — chờ nạp đợt tiếp (lần chờ '+bottomDwell+'), cuộn tối đa hiện tại '+maxScroll+'.');
+    let grewScroll=false;
+    for(let w=0;w<10;w++){
+     await sleep(400);
+     if(first.center){try{view.sendInputEvent({type:'mouseWheel',x:first.center.x,y:first.center.y,deltaX:0,deltaY:-600,canScroll:true});}catch(e){}}
+     const r2=await read();merge(r2);prevKey=r2.namesKey||prevKey;
+     if(r2.maxScroll>maxScroll){maxScroll=r2.maxScroll;grewScroll=true;diagLog('Danh sách vừa nạp thêm đợt: cuộn tối đa '+maxScroll+', đã thấy '+seen.size+'/'+expected+' — quét tiếp tự động.');break;}
+     if(expected&&seen.size>=expected)break;
+    }
+    progress(pass,100);
+    if(expected&&seen.size>=expected)break;
+    if(!grewScroll)break; // het dot nap trong luot nay, sang luot quet lech buoc
+    pos=target; // tiep tuc tu day cu vao phan vua nap them
+    continue;
+   }
+   pos+=stepPx;
   }
-  // Doc lai o cuoi danh sach 2 lan de chac dong cuoi da render
-  for(let k=0;k<2;k++){await new Promise(r=>setTimeout(r,300));merge(await read());}
-  diagLog('Hết lượt quét '+(pass+1)+': kỳ vọng '+(expected||'?')+', đã thấy '+seen.size+(expected?' ('+Math.min(100,Math.round(100*seen.size/expected))+'%)':'')+'.');
+  for(let k=0;k<2;k++){await sleep(350);merge(await read());}
+  diagLog('Hết lượt quét '+(pass+1)+': kỳ vọng '+(expected||'?')+', đã thấy '+seen.size+(expected?'/'+expected+' ('+Math.min(100,Math.round(100*seen.size/expected))+'%)':'')+'.');
+  progress(pass,100);
   if(!expected||seen.size>=expected)break;
+  if(pass<MAX_PASS-1)diagLog('Còn thiếu '+(expected-seen.size)+' nhóm — tự quét tiếp lượt '+(pass+2)+' lệch bước, không cần bấm Tải lại.');
  }
  return {seen,expected,heading,complete:!expected||seen.size>=expected};
 }
 async function scrapeContacts(kind,onStatus,onProgress){
  const sel=selectedCampaignNick();
- const cacheKey=sel?kind+'-strict4|'+sel.p.id+'|'+sel.a.id:null;
+ const cacheKey=sel?kind+'-strict5|'+sel.p.id+'|'+sel.a.id:null;
  if(cacheKey&&loadCache.contacts.has(cacheKey)){
   const c=loadCache.contacts.get(cacheKey);
   if(c.complete!==false){
@@ -1388,7 +1432,7 @@ async function scrapeContacts(kind,onStatus,onProgress){
   if(!inContacts&&onStatus)onStatus('Chưa mở được Danh bạ trong Zalo Web, đang đọc dự phòng từ danh sách hội thoại (chỉ bạn bè, loại nhóm)…');
   const {seen,expected,heading,complete}=await sweepContactsList(ctx.view,mode,kind,ctx,onStatus,onProgress,loadT0);
   const items=[...seen.values()];
-  diagLog('Đọc xong '+(kind==='groups'?'Danh sách nhóm':'Danh sách bạn bè')+': '+items.length+(expected?'/'+expected+' kỳ vọng':'')+' mục trong '+Math.round((Date.now()-loadT0)/1000)+' giây'+(complete?' (ĐỦ, đã lưu cache phiên).':' (THIẾU, không lưu cache; bấm Tải lại sẽ quét lại từ đầu).'));
+  diagLog('Đọc xong '+(kind==='groups'?'Danh sách nhóm':'Danh sách bạn bè')+': '+items.length+(expected?'/'+expected+' kỳ vọng':'')+' mục trong '+Math.round((Date.now()-loadT0)/1000)+' giây'+(complete?' (ĐỦ, đã lưu cache phiên).':' (THIẾU sau khi tự quét nhiều lượt, không lưu cache).'));
   if(!items.length)throw new Error('Bước đọc danh sách: đã vào Zalo của nick "'+ctx.nick.name+'" nhưng không đọc được '+(kind==='groups'?'nhóm':'bạn bè')+' nào trên giao diện. Thử lại sau ít giây; nếu vẫn vậy, mở nick ở mục 2 xem Danh bạ có hiện không.');
   const out={nick:ctx.nick,proxy:ctx.proxy,items,expected,heading,complete};
   if(cacheKey&&complete)loadCache.contacts.set(cacheKey,out);
@@ -1418,7 +1462,7 @@ $('loadDataBtn').onclick=async()=>{
      loadedTargets=f.items.map(x=>({name:x.name,category:'Bạn bè (thật)',owner:nick.name,loadedAt:new Date().toLocaleDateString('vi-VN'),phone:''}));
     }
     renderGroupList();renderTargetList();
-    status.textContent=(complete===false?'⚠ Đã tải '+loadedGroups.length+'/'+(expected||'?')+' nhóm từ nick '+nick.name+' — CHƯA ĐỦ so với tổng Nhóm và cộng đồng, danh sách thiếu không được lưu cache; bấm Tải nhóm lại để quét lại, nếu vẫn thiếu bấm Đóng gói lỗi gửi Muse.':'✅ Đã tải thật từ nick '+nick.name+': '+loadedGroups.length+(expected?'/'+expected:'')+' nhóm từ Danh bạ → Nhóm và cộng đồng (chỉ dòng có biểu tượng nhóm + số thành viên, đã loại chat lẻ)')+(kind==='friend-invite'?', '+loadedTargets.length+' bạn bè':'')+'.';
+    status.textContent=(complete===false?'⚠ Đã tải '+loadedGroups.length+'/'+(expected||'?')+' nhóm từ nick '+nick.name+' — CHƯA ĐỦ so với tổng Nhóm và cộng đồng, app đã tự quét tiếp nhiều lượt vẫn thiếu, danh sách thiếu không được lưu cache; bấm Đóng gói lỗi gửi Muse để sửa đúng cấu trúc thật.':'✅ Đã tải thật từ nick '+nick.name+': '+loadedGroups.length+(expected?'/'+expected:'')+' nhóm từ Danh bạ → Nhóm và cộng đồng (chỉ dòng có biểu tượng nhóm + số thành viên, đã loại chat lẻ)')+(kind==='friend-invite'?', '+loadedTargets.length+' bạn bè':'')+'.';
     diagLog('Tải nhóm HOÀN TẤT: chỉ cuộn đọc Danh sách nhóm, không gõ tìm kiếm từng người/nhóm và không mở từng nhóm đọc số thành viên (bài học ảnh user v0.5.23: ô tìm kiếm chứa tên người, app tự tìm từng người một khiến load nhóm treo nhiều phút). Số thành viên lấy từ dòng nhóm nếu hiện; nhóm chưa hiện số sẽ cập nhật khi mở nhóm đó tải thành viên.');
    }else{
     const {nick,items}=await scrapeContacts('friends',m=>status.textContent=m,items=>{if(selNick){loadedTargets=items.map(x=>({name:x.name,category:'Bạn bè (thật)',owner:selNick.a.name,loadedAt:new Date().toLocaleDateString('vi-VN'),phone:''}));renderTargetList();}});
