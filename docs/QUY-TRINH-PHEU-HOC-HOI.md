@@ -96,3 +96,4 @@ User nhắc lỗi quên nhiều lần. Trước **mỗi** việc, bắt buộc:
 - [ ] Đăng nhập thêm nick (tối đa 6/proxy) không bị khóa mở một nick: nick đã lưu phiên mục 1 không giữ khóa, đăng nhập nick mới tự đóng khung hiển thị cũ; chỉ mục 2 chat trực tiếp khóa một nick.
 - [ ] Tải nhóm đọc từ Danh bạ → Danh sách nhóm (đủ nhóm đã tham gia, loại khách lẻ, hiện số thành viên), không đọc chính từ danh sách hội thoại trộn chat lẻ.
 - [ ] Giao diện: bỏ thanh File/Edit/View/Window/Help của Electron; menu 1–5 cố định thanh trên cùng bên trái, Quản lý chiến dịch luôn sát bên phải thanh menu, cuộn trang vẫn hiện.
+- [ ] Đóng gói app.asar: mọi module `main.js` require phải có trong asar (kiểm danh sách file asar bằng `desktop/build-asar.js`, mở thử app từ asar đóng gói không lỗi module) trước khi đẩy kênh CapNhat — bài học v0.5.18 thiếu `proxy-test.js` khiến app không mở được sau cập nhật.

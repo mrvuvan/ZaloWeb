@@ -1,6 +1,6 @@
 {
-  "version": "0.5.18",
+  "version": "0.5.19",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "69010c897f540fb32618f8609bfa787c387cf8d08c6f52d43f5879745e7cf296",
-  "notes": "Sua Tai thanh vien tuong tac va Tai ban be: dieu huong Danh ba bam dung tab trong cung, mo nhom + nut Nhan tin, cho tin tai, doc nguoi gui tu hang avatar, cuon lich su tin."
+  "appAsarSha256": "e7cc743e00d1600bbc83acad9cc018f3a47fcfbb697b1f3e874755d59330b880",
+  "notes": "Sua loi dong goi app.asar thieu module proxy-test khien app khong mo duoc sau CapNhat."
 }
