@@ -871,7 +871,7 @@ function contactsStepScript(mode,targetTop){
   for(const el of document.querySelectorAll('div,span,h1,h2,h3,section,header')){
    const r=el.getBoundingClientRect();if(r.height<14||r.height>90||r.width<120)continue;
    const t=((el.innerText||'').trim().split(/\\n+/)[0]||'').trim();
-   const m=t.match(/^(nhóm và cộng đồng|danh sách nhóm|nhóm đang tham gia)\\s*\\((\\d[\\d\\.,]*)\\)$/i);
+   const m=t.match(/^(nhóm và cộng đồng|danh sách nhóm|nhóm đang tham gia|danh sách bạn bè|bạn bè)\\s*\\((\\d[\\d\\.,]*)\\)$/i);
    if(m){heading=t;expected=parseInt(m[2].replace(/[\\.,]/g,''),10)||0;break;}
   }
   const scrollers=[...document.querySelectorAll('div,ul,section')].filter(d=>{const r=d.getBoundingClientRect();return d.scrollHeight>d.clientHeight+40&&d.clientHeight>160&&d.clientWidth>=260&&d.clientWidth<1250&&r.left<1100});
@@ -1756,6 +1756,7 @@ $('addGroupLinkBtn').onclick=async()=>{
    for(const link of links){
     try{
      const r=await openGroupByLink(ctx.view,link,m=>status.textContent=m);
+     if(!r||!r.name||SECURITY_NAME_RE.test(r.name))throw new Error('Quét link chưa ra tên nhóm thật (Zalo có thể đang hiện Kiểm tra bảo mật). Xử lý kiểm tra bảo mật trong khung Zalo rồi dán link quét lại; app không thêm nhóm "Kiểm tra bảo mật".');
      const entry={name:r.name,members:r.members||'—',owner:ctx.nick.name,category:'Nhóm từ link (thật)',link,nickId:ctx.nick.id};
      const ix=loadedGroups.findIndex(g=>g.link===link||g.name===r.name);
      if(ix>=0){checkedGroups.delete(loadedGroups[ix].name);loadedGroups[ix]={...loadedGroups[ix],...entry};}else loadedGroups.unshift(entry);
@@ -1776,7 +1777,15 @@ $('addGroupLinkBtn').onclick=async()=>{
 let memberScanStop=false;
 $('stopScanBtn').onclick=()=>{memberScanStop=true;$('stopScanBtn').disabled=true;$('loadStatus').textContent='Đang dừng quét, giữ phần thành viên đã quét được…';};
 $('loadMembersBtn').onclick=async()=>{
- const chosen=checkedGroups.size?[...checkedGroups]:[...document.querySelectorAll('[data-group-check]:checked')].map(x=>x.dataset.groupCheck);
+ // Nhom gia "Kiem tra bao mat" tu ban cu (goi loi that 17:03 18/12/2026,
+ // v0.5.33: nhom da chon = Kiem tra bao mat, app di tim nhom nay trong Danh
+ // sach nhom/tim kiem roi that bai): xoa han khoi danh sach/chon/luu ben,
+ // bao user quet lai link, khong bao gio mo/tim nhom gia nay nua.
+ const fakeGroups=loadedGroups.filter(g=>SECURITY_NAME_RE.test(g.name));
+ if(fakeGroups.length){fakeGroups.forEach(g=>checkedGroups.delete(g.name));loadedGroups=loadedGroups.filter(g=>!SECURITY_NAME_RE.test(g.name));saveLinkGroups();renderGroupList();diagLog('Đã xóa '+fakeGroups.length+' nhóm giả "Kiểm tra bảo mật" khỏi danh sách/lựa chọn (đó là popup bảo mật của Zalo, không phải nhóm thật).');}
+ [...checkedGroups].forEach(n=>{if(SECURITY_NAME_RE.test(n))checkedGroups.delete(n);});
+ const chosen=checkedGroups.size?[...checkedGroups]:[...document.querySelectorAll('[data-group-check]:checked')].map(x=>x.dataset.groupCheck).filter(n=>!SECURITY_NAME_RE.test(n));
+ if(fakeGroups.length&&!chosen.length){$('loadStatus').textContent='❌ Nhóm đã chọn trước đó là "Kiểm tra bảo mật" — đó là popup bảo mật của Zalo, không phải nhóm thật, app đã xóa khỏi danh sách. Dán lại link nhóm rồi bấm 🔍 Quét link nhóm: nếu Zalo hiện Kiểm tra bảo mật, xử lý trong khung Zalo được hiện ra, xong app tự quét lại link và chọn đúng nhóm mới.';return;}
  if(!chosen.length){$('loadStatus').textContent='❌ Chưa chọn nhóm. Dán link nhóm rồi bấm Quét link nhóm, hoặc Tải nhóm rồi tích chọn nhóm, sau đó bấm Tải thành viên tương tác.';return}
  $('loadMembersBtn').disabled=true;
  const sel=selectedCampaignNick();
@@ -1790,15 +1799,15 @@ $('loadMembersBtn').onclick=async()=>{
  memberScanStop=false;$('stopScanBtn').hidden=false;$('stopScanBtn').disabled=false;
  diagReset('Tải thành viên tương tác: nhóm đã chọn = '+chosen.join(' | '));$('loadStatus').textContent='Đang tự mở phiên nick và đọc tất cả thành viên đã tương tác… (chi tiết ở khung Chẩn đoán tải dữ liệu)';
  try{
-  // Phan loai Ban be that de loc loai tru: nap danh sach ban be cua nick (cache phien/
-  // luu ben theo nick; chua co thi tai mot lan tu Danh ba). Loi thi van quet tiep.
-  try{
-   const known=sel?loadFriendNamesFor(sel.a.id):0;
-   if(known)diagLog('Phân loại Bạn bè: dùng danh sách '+known+' bạn bè đã lưu của nick để loại trừ khi cần.');
-   else{const f=await scrapeContacts('friends',m=>$('loadStatus').textContent='Đang tải danh sách bạn bè của nick để phân loại loại trừ… '+m);
-    rememberFriendNames(f.items.map(x=>x.name),f.nick.id);
-    diagLog('Phân loại Bạn bè: đã tải '+f.items.length+' bạn bè của nick '+f.nick.name+' (lưu bền theo nick, lần sau dùng ngay).');}
-  }catch(e){diagLog('Chưa tải được danh sách bạn bè để phân loại ('+e.message+'); vẫn quét thành viên, mục loại trừ Bạn bè có thể chưa đủ cho tới khi tải bạn bè thành công.');}
+  // Phan loai Ban be de loc loai tru: CHI dung danh sach ban be da luu cua
+  // nick, KHONG tai toan bo ban be chan truoc khi quet thanh vien (chan doan
+  // that 17:03 18/12/2026: tai ban be mat 179 giay, 508/1014, roi moi bat dau
+  // mo nhom nen user thay chua giai quyet duoc viec nao). Chua co danh sach
+  // da luu thi quet thanh vien ngay, loai tru Ban be cap nhat sau khi user
+  // bam Tai ban be o muc Ban be (danh sach duoc luu ben theo nick).
+  const knownFriends=sel?loadFriendNamesFor(sel.a.id):0;
+  if(knownFriends)diagLog('Phân loại Bạn bè: dùng danh sách '+knownFriends+' bạn bè đã lưu của nick để loại trừ khi cần (không tải lại, quét thành viên ngay).');
+  else diagLog('Chưa có danh sách bạn bè đã lưu của nick: quét thành viên tương tác ngay, không chờ tải toàn bộ bạn bè. Mục loại trừ Bạn bè sẽ đủ sau khi bấm Tải bạn bè ở mục 3 Bạn bè một lần.');
   const ctx=await getNickView(m=>$('loadStatus').textContent=m);
   try{
    const all=[];let lastDiag=null;
