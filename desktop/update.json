@@ -1,6 +1,6 @@
 {
-  "version": "0.5.40",
+  "version": "0.5.43",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "8529da4ff1bb28cac4b6ad9e951b6acd9b2a1d91c3f77200870cbf618d8e3443",
-  "notes": "Viec San sang xu ly thu cong: lam ro dang cho ban xu ly, khong tu chay; nut Mo dung nguoi/khung chat mot cham trong phien web + thanh noi sao chep mau/danh dau Xong-Loi-Bo qua; dem nguoc gian cach giay; khong tu gui/ket ban/moi hang loat that."
+  "appAsarSha256": "8d2d6b653681a8f598aceda7507816efe76e3e8f914f82333fa1fb4f4de1909f",
+  "notes": "Giao dien Lam Zalo PC: header navy, muc 1 hai cot Ket noi/nick, muc 2 chon mot nick, muc 3/4 the Thuong dung/Cong cu khac, form/bang/nut/chi tiet chien dich dong nhat; giu luong thu cong mot cham v0.5.42."
 }
