@@ -566,10 +566,10 @@ const COLLECT_CONV=`function collectConv(seen){
  if(els.length<3){els=[...document.querySelectorAll('div')].filter(el=>{const r=el.getBoundingClientRect();return r.width>180&&r.width<560&&r.height>=40&&r.height<=130&&el.querySelector('img')&&(el.innerText||'').trim().split(/\\n+/).filter(Boolean).length>=2;});}
  els.forEach(el=>{
   const text=(el.innerText||'').trim();if(!text)return;
-  const lines=text.split(/\\n+/).map(x=>x.trim()).filter(Boolean);const name=lines[0];
+  const lines=text.split(/\\n+/).map(x=>x.trim()).filter(Boolean);const name=(el.getAttribute&&((el.getAttribute('title')||'').trim()))||lines[0];
   if(!name||name.length>90||name.length<2||bad.test(name))return;
   if(/^\\d{1,2}:\\d{2}/.test(name)||/^(hôm qua|hôm nay|thứ \\d|chủ nhật)$/i.test(name))return;
-  let members='';const m=text.match(/(\\d[\\d\\.]*)\\s*(thành viên|thanh vien|members)/i)||name.match(/\\((\\d[\\d\\.]*)\\)\\s*$/);if(m)members=m[1];
+  let members='';const extra=((el.getAttribute&&(el.getAttribute('title')||'')+' '+(el.getAttribute('aria-label')||''))||'');const m=(text+' '+extra).match(/(\\d[\\d\\.,]*)\\s*(thành viên|thanh vien|members)/i)||name.match(/\\((\\d[\\d\\.]*)\\)\\s*$/);if(m)members=m[1];
   const cls=String(el.className||'')+' '+String(el.innerHTML||'').slice(0,600);
   const isGroup=!!members||/thành viên|thanh vien|members|nhóm|nhom|group|cộng đồng|cong dong/i.test(text)||/group|Group|icon-group|users/i.test(cls)||!!el.querySelector('[class*="group"],[class*="Group"],[class*="users"]');
   const prev=seen.get(name);if(!prev)seen.set(name,{name,members,isGroup});else{prev.isGroup=prev.isGroup||isGroup;if(!prev.members&&members)prev.members=members;}
@@ -584,14 +584,80 @@ const SCRAPE_STEP=`(()=>{try{
  if(sc){sc.scrollTop=Math.min(sc.scrollHeight,sc.scrollTop+Math.max(480,sc.clientHeight*1.5));sc.dispatchEvent(new Event('scroll',{bubbles:true}));scrollTop=sc.scrollTop;scrollHeight=sc.scrollHeight;atBottom=scrollTop+sc.clientHeight>=scrollHeight-4;}
  return {url:location.href,items:[...seen.values()],atBottom,scrollTop,scrollHeight};
 }catch(e){return {error:String(e&&e.message||e),items:[]}}})()`;
-function memberOpenScript(groupName){
+function findGroupScript(groupName,scroll){
  return `(()=>{try{
   const target=${JSON.stringify(groupName)};
+  const norm=x=>String(x||'').toLowerCase().replace(/[…\\.]+$/,'').replace(/\\s+/g,' ').trim();
+  const t=norm(target);
   const els=[...document.querySelectorAll('[class*="conv"],[class*="Conv"],[class*="conversation"],[data-id],[role="listitem"]')];
-  let item=els.find(el=>((el.innerText||'').trim().split(/\\n+/)[0].trim())===target)||els.find(el=>(el.innerText||'').includes(target));
-  if(!item)return {error:'Không tìm thấy hội thoại nhóm "'+target+'" trong danh sách của nick (nhóm chưa hiện trong danh sách hội thoại).'};
-  item.scrollIntoView();item.click();return {ok:true};
+  const nameOf=el=>norm((el.getAttribute&&el.getAttribute('title'))||((el.innerText||'').trim().split(/\\n+/)[0]||''));
+  let item=els.find(el=>nameOf(el)===t)
+    ||els.find(el=>{const n=nameOf(el);return n&&(t.startsWith(n)||n.startsWith(t))})
+    ||els.find(el=>norm(el.innerText).includes(t));
+  if(item){item.scrollIntoView({block:'center'});item.click();return {ok:true,found:nameOf(item)};}
+  ${scroll?`const scrollers=[...document.querySelectorAll('div,ul,section')].filter(d=>d.scrollHeight>d.clientHeight+150&&d.clientHeight>200&&d.clientWidth<700).sort((a,b)=>b.scrollHeight-a.scrollHeight);
+  const sc=scrollers[0];let atBottom=true;
+  if(sc){sc.scrollTop=Math.min(sc.scrollHeight,sc.scrollTop+Math.max(480,sc.clientHeight*1.5));sc.dispatchEvent(new Event('scroll',{bubbles:true}));atBottom=sc.scrollTop+sc.clientHeight>=sc.scrollHeight-4;}
+  return {ok:false,atBottom};`:`return {ok:false,atBottom:true};`}
  }catch(e){return {error:String(e&&e.message||e)}}})()`;
+}
+function searchGroupScript(groupName){
+ return `(()=>{try{
+  const target=${JSON.stringify(groupName)};
+  const input=[...document.querySelectorAll('input')].find(i=>/tìm kiếm|tim kiem|search/i.test(i.placeholder||''));
+  if(!input)return {error:'Không thấy ô tìm kiếm trong Zalo Web.'};
+  input.focus();
+  const setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;
+  setter.call(input,target.replace(/[…\\.]+$/,''));
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+  input.dispatchEvent(new Event('change',{bubbles:true}));
+  return {ok:true};
+ }catch(e){return {error:String(e&&e.message||e)}}})()`;
+}
+const CLEAR_SEARCH=`(()=>{try{const input=[...document.querySelectorAll('input')].find(i=>/tìm kiếm|tim kiem|search/i.test(i.placeholder||''));if(input){const setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;setter.call(input,'');input.dispatchEvent(new Event('input',{bubbles:true}));}return {ok:true}}catch(e){return {ok:false}}})()`;
+const HEADER_COUNT=`(()=>{try{
+ const heads=[...document.querySelectorAll('div,span,section,header')].filter(el=>{const r=el.getBoundingClientRect();return r.top<220&&r.left>300&&r.height>20&&r.height<160;});
+ for(const el of heads){const t=(el.innerText||'').trim();const m=t.match(/(\\d[\\d\\.,]*)\\s*(thành viên|thanh vien|members)/i);if(m)return {members:m[1],header:t.split(/\\n+/).slice(0,3).join(' | ')};}
+ const body=(document.body.innerText||'').slice(0,4000);const m=body.match(/(\\d[\\d\\.,]*)\\s*(thành viên|thanh vien|members)/i);
+ return m?{members:m[1]}:{members:''};
+}catch(e){return {members:'',error:String(e&&e.message||e)}}})()`;
+async function openGroupInView(view,group,onStatus){
+ const say=m=>{if(onStatus)onStatus(m)};
+ // 1) Tim trong danh sach hien tai, cuon dan toan bo danh sach hoi thoai
+ for(let step=0;step<40;step++){
+  let r;try{r=await view.executeJavaScript(findGroupScript(group,true),true);}catch(e){await new Promise(x=>setTimeout(x,500));continue;}
+  if(r&&r.ok){await new Promise(x=>setTimeout(x,700));return true;}
+  if(r&&r.atBottom&&step>0)break;
+  say('Đang cuộn danh sách hội thoại tìm nhóm '+group+'…');
+  await new Promise(x=>setTimeout(x,160));
+ }
+ // 2) Nhom chua hien: dung o Tim kiem cua Zalo Web theo ten nhom
+ say('Nhóm chưa hiện trong danh sách, đang tìm kiếm tên nhóm trong Zalo Web…');
+ try{await view.executeJavaScript(searchGroupScript(group),true);}catch(e){}
+ for(let step=0;step<12;step++){
+  await new Promise(x=>setTimeout(x,600));
+  let r;try{r=await view.executeJavaScript(findGroupScript(group,false),true);}catch(e){continue;}
+  if(r&&r.ok){try{await view.executeJavaScript(CLEAR_SEARCH,true);}catch(e){}await new Promise(x=>setTimeout(x,700));return true;}
+ }
+ try{await view.executeJavaScript(CLEAR_SEARCH,true);}catch(e){}
+ return false;
+}
+async function enrichGroupMemberCounts(onStatus){
+ const missing=loadedGroups.filter(g=>!g.members||g.members==='—');
+ if(!missing.length)return;
+ const ctx=await getNickView(onStatus);
+ try{
+  for(const g of missing){
+   if(onStatus)onStatus('Đang mở nhóm '+g.name+' để đọc số thành viên…');
+   const opened=await openGroupInView(ctx.view,g.name,onStatus);
+   if(!opened)continue;
+   for(let i=0;i<6;i++){
+    let r;try{r=await ctx.view.executeJavaScript(HEADER_COUNT,true);}catch(e){}
+    if(r&&r.members){g.members=r.members;g.category='Nhóm của nick (thật)';renderGroupList();break;}
+    await new Promise(x=>setTimeout(x,500));
+   }
+  }
+ }finally{ctx.cleanup()}
 }
 const MEMBER_STEP=`(()=>{try{
  const out=[];const bad=/^(zalo|tin nhắn|ghi chú|nội quy|đã xem|đã nhận|hôm qua|hôm nay|thứ \\d|chủ nhật|\\d{1,2}:\\d{2})/i;
@@ -686,7 +752,7 @@ $('loadDataBtn').onclick=async()=>{
   $('loadDataBtn').disabled=true;
   try{
    const applyItems=(nick,items)=>{const groups=items.filter(x=>x.isGroup);const friends=items.filter(x=>!x.isGroup);
-    if(kind!=='friend'){loadedGroups=[...groups.map(g=>({name:g.name,members:g.members||'—',owner:nick.name,category:'Nhóm của nick (thật)'})),...friends.map(g=>({name:g.name,members:g.members||'—',owner:nick.name,category:'Hội thoại của nick — kiểm tra tên'}))];}
+    if(kind!=='friend'){loadedGroups=groups.map(g=>({name:g.name,members:g.members||'—',owner:nick.name,category:'Nhóm của nick (thật)'}));}
     if(kind==='friend'||kind==='friend-invite')loadedTargets=(friends.length?friends:items).map(f=>({name:f.name,category:'Hội thoại/bạn bè (thật)',owner:nick.name,loadedAt:new Date().toLocaleDateString('vi-VN'),phone:''}));
     if(kind==='group-message'||kind==='group-leave')loadedTargets=loadedGroups.map(g=>({name:g.name,category:g.category,owner:g.owner,loadedAt:new Date().toLocaleDateString('vi-VN')}));
     renderGroupList();renderTargetList();};
@@ -696,8 +762,7 @@ $('loadDataBtn').onclick=async()=>{
    const friends=items.filter(x=>!x.isGroup);
    if(kind!=='friend'){
     const rest=items.filter(x=>!x.isGroup);
-    loadedGroups=[...groups.map(g=>({name:g.name,members:g.members||'—',owner:nick.name,category:'Nhóm của nick (thật)'})),
-     ...rest.map(g=>({name:g.name,members:g.members||'—',owner:nick.name,category:'Hội thoại của nick — kiểm tra tên'}))];
+    loadedGroups=groups.map(g=>({name:g.name,members:g.members||'—',owner:nick.name,category:'Nhóm của nick (thật)'}));
    }
    if(kind==='friend'||kind==='friend-invite'){
     loadedTargets=(friends.length?friends:items).map(f=>({name:f.name,category:'Hội thoại/bạn bè (thật)',owner:nick.name,loadedAt:new Date().toLocaleDateString('vi-VN'),phone:''}));
@@ -705,7 +770,8 @@ $('loadDataBtn').onclick=async()=>{
    if(kind==='group-message'||kind==='group-leave'){
     loadedTargets=loadedGroups.map(g=>({name:g.name,category:g.category,owner:g.owner,loadedAt:new Date().toLocaleDateString('vi-VN')}));
    }
-   status.textContent='✅ Đã tải thật từ nick '+nick.name+': '+loadedGroups.length+' nhóm/hội thoại nhóm'+(kind==='friend'||kind==='friend-invite'?', '+loadedTargets.length+' hội thoại/bạn bè':'')+'. Đã cuộn toàn bộ danh sách hội thoại của nick để nạp hết nhóm đã tham gia.';
+   if(kind==='member'||kind==='group-message'||kind==='group-leave'){try{await enrichGroupMemberCounts(m=>status.textContent=m)}catch(e){}}
+   status.textContent='✅ Đã tải thật từ nick '+nick.name+': '+loadedGroups.length+' nhóm (đã loại chat cá nhân)'+(kind==='friend'||kind==='friend-invite'?', '+loadedTargets.length+' hội thoại/bạn bè':'')+'. Đã cuộn toàn bộ danh sách hội thoại của nick để nạp hết nhóm đã tham gia.';
   }catch(e){
    loadedGroups=[];if(kind!=='member')loadedTargets=[];
    status.textContent='❌ Chưa tải được dữ liệu thật: '+e.message+' (Không còn dùng nhóm mẫu.)';
@@ -734,8 +800,8 @@ $('loadMembersBtn').onclick=async()=>{
    const all=[];
    for(const group of chosen){
     $('loadStatus').textContent='Đang mở nhóm '+group+'…';
-    const opened=await ctx.view.executeJavaScript(memberOpenScript(group),true);
-    if(opened&&opened.error)throw new Error('Bước mở nhóm: '+opened.error);
+    const opened=await openGroupInView(ctx.view,group,m=>$('loadStatus').textContent=m);
+    if(!opened)throw new Error('Bước mở nhóm: không tìm thấy nhóm "'+group+'" trong danh sách hội thoại của nick, kể cả sau khi cuộn toàn bộ danh sách và tìm kiếm tên nhóm trong Zalo Web. Kiểm tra nick còn trong nhóm này không rồi thử lại.');
     const counts=new Map(),seenMsg=new Set();let stall=0;
     for(let step=0;step<60;step++){
      let res;try{res=await ctx.view.executeJavaScript(MEMBER_STEP,true);}catch(e){await new Promise(r=>setTimeout(r,500));continue;}

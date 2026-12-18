@@ -1,6 +1,6 @@
 {
-  "version": "0.5.13",
+  "version": "0.5.15",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "21db461b44a99f9ec43a565aa45059938decd3f9f175b613cd250327c43bc964",
-  "notes": "Luu mat khau proxy ma hoa bang safeStorage (DPAPI tren Windows), mo lai app tu dung khong hoi lai; chi hoi khi chua tung nhap hoac mat khau sai; co nut xoa mat khau da luu."
+  "appAsarSha256": "c4984dd36f24ef007b6eba82f4fc5ec854ed6e8aa7205e73a1a964fd242055bb",
+  "notes": "Mat khau proxy luu ma hoa safeStorage khong hoi lai; danh sach nhom chi lay hoi thoai nhom loai chat ca nhan, hien so thanh vien; mo dung nhom bang cuon/tim kiem de tai thanh vien tuong tac; phieu checklist ra soat cuoc tro chuyen."
 }
