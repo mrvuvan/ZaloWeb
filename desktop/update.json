@@ -1,6 +1,6 @@
 {
-  "version": "0.5.23",
+  "version": "0.5.24",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "c425255780dceecb4a27793553bc0fb7378758462562fbed4836943d3bceb288",
-  "notes": "Sua goi loi v0.5.22: khung Zalo an o muc 2 lam toa do 0,0, hien overlay khi tai; thu tai toan bo thanh vien hien thi tu thong tin nhom truoc roi loc tuong tac."
+  "appAsarSha256": "1a6a345292797f6fecd889e8bacfd4a2c6329735d57959f2bb1017828f14c54b",
+  "notes": "Sua Tai nhom treo lau: chi cuon doc Danh sach nhom, xoa tim kiem cu, khong go tim tung nguoi/nhom, khong doc so thanh vien tung nhom; tien do + timeout 18s/75s + cache."
 }
