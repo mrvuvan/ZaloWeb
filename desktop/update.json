@@ -1,6 +1,6 @@
 {
-  "version": "0.5.36",
+  "version": "0.5.37",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "6919361f30ab16157a991a0247f414b7ee2be234679ff595a94e7ddd543d5a5c",
-  "notes": "Them tuy chon Chay ngay lap tuc cho chien dich: nut o tung chien dich/da chon/tat ca, bam la bat dau hang doi ngay khong cho ngay bat dau/gio hang ngay, van giu gian cach giay va gioi han ngay; trang thai Dang chay ngay lap tuc."
+  "appAsarSha256": "d0d4ccd1d9bf537ac36560d864263cacd20ebea17cccbf518d6c143b309ca82c",
+  "notes": "Thiet ke lai Quan ly chien dich thanh the gon de nhin, them Xem ket qua (tien do/thanh cong/loi/ly do tung nguoi), quet thanh vien tuong tac toi dau lich su co doi chieu so tin/nguoi/tin cu nhat va chi cache khi quet du."
 }
