@@ -1,6 +1,6 @@
 {
-  "version": "0.5.19",
+  "version": "0.5.20",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "e7cc743e00d1600bbc83acad9cc018f3a47fcfbb697b1f3e874755d59330b880",
-  "notes": "Sua loi dong goi app.asar thieu module proxy-test khien app khong mo duoc sau CapNhat."
+  "appAsarSha256": "ef5f4830a5b8a278997eb1ce1e7f6eb16425379519172f23990d61ea04be46cc",
+  "notes": "Sua triet de Tai thanh vien tuong tac: xac minh khung chat da mo dung nhom, cho tin tai khong cuon truoc, nhan dien nguoi gui nhieu dang, khung Chan doan tai du lieu ghi ro ket buoc nao."
 }
