@@ -21,8 +21,10 @@
 <div id="loginPanel" hidden style="margin-top:14px;border:2px solid #1266d6;border-radius:10px;padding:14px;background:#f0f7ff">
 <h3 id="loginPanelTitle" style="margin-top:0">Đăng nhập Zalo trong app</h3>
 <p class="muted" id="loginPanelNote">Nhập mật khẩu proxy cho phiên này (chỉ giữ trong bộ nhớ, không lưu xuống máy), rồi bấm Mở QR để hiện mã QR ngay trong app.</p>
+<label>Giao thức proxy<br><select id="loginProtocol"><option>HTTP</option><option>SOCKS5</option></select></label>
 <label>Mật khẩu proxy<br><input id="loginPassword" type="password" placeholder="Mật khẩu proxy (để trống nếu proxy không có mật khẩu)" style="width:60%"></label>
-<div style="margin-top:8px"><button id="confirmLogin">Mở QR đăng nhập</button> <button id="cancelLogin" class="secondary">Hủy</button> <span id="loginStatus" class="muted"></span></div>
+<div style="margin-top:8px"><button id="testProxyBtn" class="secondary">Kiểm tra proxy</button> <button id="confirmLogin">Mở QR đăng nhập</button> <button id="switchProtocolBtn" hidden>Đổi giao thức và mở QR</button> <button id="forceLoginBtn" class="secondary" hidden>Vẫn mở QR</button> <button id="cancelLogin" class="secondary">Hủy</button></div>
+<p id="loginStatus" class="muted" style="white-space:pre-wrap"></p>
 </div>
 </section>
 <section class="card" data-section="manage" hidden><h2>2. QUẢN LÝ ZALO</h2><div id="manageList"></div></section>
@@ -160,16 +162,43 @@ function openNick(p,a){
  pendingLogin={p,a};
  $('loginPanelTitle').textContent=`Đăng nhập Zalo trong app — ${a.name} (${p.name})`;
  $('loginPassword').value=sessionPasswords[p.id]||'';
- $('loginStatus').textContent='';
+ $('loginProtocol').value=p.protocol||'HTTP';
+ $('switchProtocolBtn').hidden=true;$('forceLoginBtn').hidden=true;
+ $('loginStatus').textContent='App tự thử cả HTTP và SOCKS5 rồi tự chọn giao thức kết nối được — bạn không cần đoán nhà cung cấp dùng giao thức nào. Bấm Kiểm tra proxy hoặc Mở QR đăng nhập.';
  $('loginPanel').hidden=false;
  $('loginPanel').scrollIntoView({behavior:'smooth',block:'center'});
  setTimeout(()=>$('loginPassword').focus(),300);
 }
-async function confirmOpenNick(){
+async function runProxyTest(){
+ if(!pendingLogin)return null;
+ const {p}=pendingLogin;
+ const password=$('loginPassword').value;
+ sessionPasswords[p.id]=password;
+ $('loginStatus').textContent='Đang tự thử cả HTTP và SOCKS5 (kết nối thử tới Zalo, tối đa khoảng 5 giây)…';
+ $('switchProtocolBtn').hidden=true;$('forceLoginBtn').hidden=true;
+ let r;
+ try{r=await window.zaloweb.testProxy({...p,protocol:$('loginProtocol').value,password});}
+ catch(e){$('loginStatus').textContent='Lỗi kiểm tra proxy: '+e.message;return null;}
+ if(r.ok){
+  // Tu chon giao thuc ket noi duoc, user khong phai tu doan HTTP/SOCKS5
+  $('loginProtocol').value=r.protocol;p.protocol=r.protocol;save();render();
+  $('loginStatus').textContent='✅ '+r.message+' Bấm Mở QR đăng nhập.';
+ }else{
+  $('loginStatus').textContent='❌ '+r.message;
+  $('forceLoginBtn').hidden=false;
+ }
+ return r;
+}
+async function confirmOpenNick(force){
  if(!pendingLogin)return;
  const {p,a}=pendingLogin;
  const password=$('loginPassword').value;
  sessionPasswords[p.id]=password;
+ if(!force){
+  const r=await runProxyTest();
+  if(!r||!r.ok)return; // khong mo khung trang khi proxy chet/sai giao thuc
+ }
+ p.protocol=$('loginProtocol').value;save();
  $('loginStatus').textContent='Đang kết nối proxy và tải QR…';
  let partition;
  try{
@@ -187,12 +216,16 @@ async function confirmOpenNick(){
  $('webviewStatus').textContent='Đang tải QR đăng nhập Zalo… Nếu quá 30 giây chưa hiện QR, kiểm tra proxy/mật khẩu rồi bấm Tải lại QR.';
  view.addEventListener('did-start-loading',()=>{view.dataset.loadFailed=''});
  view.addEventListener('did-finish-load',()=>{if(view.dataset.loadFailed)return;$('webviewStatus').textContent='Đã tải trang Zalo. Quét mã QR bằng điện thoại để đăng nhập, xong bấm “Đã đăng nhập” ở dòng nick.'});
- view.addEventListener('did-fail-load',e=>{if(e.errorCode===-3)return;view.dataset.loadFailed='1';$('webviewStatus').textContent=`Lỗi tải Zalo (${e.errorDescription||e.errorCode}). Kiểm tra proxy, mật khẩu, mạng rồi bấm Tải lại QR.`});
+ view.addEventListener('did-fail-load',e=>{if(e.errorCode===-3)return;view.dataset.loadFailed='1';const hint=(e.errorDescription||'').includes('PROXY')?' Proxy không kết nối được: đóng nick, bấm Đăng nhập trong app rồi Kiểm tra proxy để biết proxy chết, sai mật khẩu hay sai giao thức HTTP/SOCKS5.':'';$('webviewStatus').textContent=`Lỗi tải Zalo (${e.errorDescription||e.errorCode}).${hint}`});
  hostEl.appendChild(view);view.src='https://chat.zalo.me/';
  $('webviewCard').hidden=false;renderManage();
  $('webviewCard').scrollIntoView({behavior:'smooth',block:'start'});
 }
-$('confirmLogin').onclick=confirmOpenNick;
+if(window.zaloweb.onProxyAuth)window.zaloweb.onProxyAuth(info=>{const el=$('webviewStatus');if(el&&openAccountId)el.textContent='Proxy đang yêu cầu xác thực, app đã gửi username/mật khẩu '+(info.hasPassword?'(có mật khẩu). Đang tải QR…':'(mật khẩu đang trống — đóng nick và nhập lại mật khẩu proxy).')});
+$('confirmLogin').onclick=()=>confirmOpenNick(false);
+$('testProxyBtn').onclick=runProxyTest;
+$('forceLoginBtn').onclick=()=>confirmOpenNick(true);
+$('switchProtocolBtn').onclick=()=>{if(!pendingLogin)return;$('loginProtocol').value=$('switchProtocolBtn').dataset.protocol;pendingLogin.p.protocol=$('loginProtocol').value;save();confirmOpenNick(false)};
 $('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')confirmOpenNick()});
 $('cancelLogin').onclick=()=>{pendingLogin=null;$('loginPanel').hidden=true;$('loginPassword').value=''};
 $('reloadWebview').onclick=()=>{const v=$('zaloWebview');if(v){$('webviewStatus').textContent='Đang tải lại QR…';try{v.reload()}catch(e){v.src='https://chat.zalo.me/'}}};
