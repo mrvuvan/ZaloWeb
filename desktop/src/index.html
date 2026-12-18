@@ -15,14 +15,14 @@
 <input id="username" placeholder="Username">
 <input id="password" type="password" placeholder="Password">
 <button id="addProxy">Thêm Proxy</button><div><textarea id="bulkProxy" rows="3" style="width:96%" placeholder="Nhập nhiều proxy, mỗi dòng: host:port · user:pass@host:port · host:port:user:pass"></textarea><br><button id="addBulk" class="secondary">Nhập nhiều Proxy</button></div>
-<div id="proxyList"></div>
+<div id="proxyList"></div><h3>Nick đã đăng nhập (phiên lưu bền, mở lại app vẫn còn)</h3><div id="loggedNickList" class="muted">Chưa có nick đã đăng nhập.</div>
 <h3 id="detailTitle">Chọn một proxy</h3><div id="nickRows"></div>
 <button id="addNick" disabled>＋ Thêm dòng nick</button>
 <div id="loginPanel" hidden style="margin-top:14px;border:2px solid #1266d6;border-radius:10px;padding:14px;background:#f0f7ff">
 <h3 id="loginPanelTitle" style="margin-top:0">Đăng nhập Zalo trong app</h3>
 <p class="muted" id="loginPanelNote">Nhập mật khẩu proxy cho phiên này (chỉ giữ trong bộ nhớ, không lưu xuống máy), rồi bấm Mở QR để hiện mã QR ngay trong app.</p>
 <label>Giao thức proxy<br><select id="loginProtocol"><option>HTTP</option><option>SOCKS5</option></select></label>
-<label>Mật khẩu proxy<br><input id="loginPassword" type="password" placeholder="Mật khẩu proxy (để trống nếu proxy không có mật khẩu)" style="width:60%"></label>
+<label id="loginPasswordWrap">Mật khẩu proxy<br><input id="loginPassword" type="password" placeholder="Mật khẩu proxy (để trống nếu proxy không có mật khẩu)" style="width:60%"></label>
 <div style="margin-top:8px"><button id="testProxyBtn" class="secondary">Kiểm tra proxy</button> <button id="confirmLogin">Mở QR đăng nhập</button> <button id="switchProtocolBtn" hidden>Đổi giao thức và mở QR</button> <button id="forceLoginBtn" class="secondary" hidden>Vẫn mở QR</button> <button id="cancelLogin" class="secondary">Hủy</button></div>
 <p id="loginStatus" class="muted" style="white-space:pre-wrap"></p>
 </div>
@@ -131,7 +131,7 @@ const save=()=>localStorage.setItem('zaloweb-desktop-proxies',JSON.stringify(pro
 const selected=()=>proxies.find(p=>p.id===selectedId);
 function render(){
  $('proxyList').innerHTML=proxies.length?'<table><tr><th>Tên</th><th>Proxy</th><th>Nick</th><th></th></tr>'+proxies.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.protocol)}://${p.username?esc(p.username)+'@':''}${esc(p.host)}:${p.port}</td><td>${p.accounts.length}/6</td><td><button data-select="${p.id}">Chọn proxy</button> <button class="secondary" data-del-proxy="${p.id}">Xóa</button></td></tr>`).join('')+'</table>':'Chưa có proxy.';
- document.querySelectorAll('[data-del-proxy]').forEach(b=>b.onclick=()=>{if(openAccountId)return alert('Đóng nick đang mở trước.');proxies=proxies.filter(x=>x.id!==b.dataset.delProxy);selectedId=proxies[0]?.id||null;save();render()});
+ document.querySelectorAll('[data-del-proxy]').forEach(b=>b.onclick=()=>{if(openAccountId)return alert('Đóng nick đang mở trước.');proxies=proxies.filter(x=>x.id!==b.dataset.delProxy);delete sessionPasswords[b.dataset.delProxy];selectedId=proxies[0]?.id||null;save();render()});
  document.querySelectorAll('[data-select]').forEach(b=>b.onclick=()=>{selectedId=b.dataset.select;render()});
  const p=selected();$('addNick').disabled=!p||p.accounts.length>=6;
  $('detailTitle').textContent=p?`Đăng nhập nick trong ${p.name}`:'Chọn một proxy';
@@ -142,6 +142,8 @@ function render(){
   document.querySelectorAll('[data-del-nick]').forEach(b=>b.onclick=()=>{if(openAccountId===b.dataset.delNick)return alert('Đóng nick đang mở trước.');p.accounts=p.accounts.filter(x=>x.id!==b.dataset.delNick);save();render()});
   document.querySelectorAll('[data-confirm]').forEach(b=>b.onclick=()=>{const a=p.accounts.find(x=>x.id===b.dataset.confirm);a.logged=!a.logged;save();render()});
  }
+ const loggedRows=proxies.flatMap(p=>p.accounts.filter(a=>a.logged).map(a=>({p,a})));
+ $('loggedNickList').innerHTML=loggedRows.length?'<table><tr><th>Tên nick</th><th>Proxy</th><th>Trạng thái</th></tr>'+loggedRows.map(({p,a})=>`<tr><td><b>${esc(a.name)}</b></td><td>${esc(p.name)}</td><td>✅ Đã đăng nhập — phiên đã lưu, Tải nhóm/bạn bè/thành viên dùng trực tiếp, không cần mở mục 2 hay quét QR lại</td></tr>`).join('')+'</table>':'Chưa có nick đã đăng nhập.';
  renderManage();
 }
 function renderManage(){
@@ -150,24 +152,29 @@ function renderManage(){
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const r=rows.find(x=>x.a.id===b.dataset.open);openNick(r.p,r.a)});
 }
 let pendingLogin=null;
-const sessionPasswords={}; // chi giu trong bo nho phien app, khong luu xuong may
+const sessionPasswords={}; // chi giu trong bo nho phien app, khong luu xuong may/localStorage
+const hasSessionPassword=p=>Object.prototype.hasOwnProperty.call(sessionPasswords,p.id);
+const sessionPassword=p=>hasSessionPassword(p)?sessionPasswords[p.id]:'';
 function openNick(p,a){
  if(openAccountId)return alert('Chỉ mở một nick tại một thời điểm. Hãy đóng nick hiện tại trước.');
  pendingLogin={p,a};
  $('loginPanelTitle').textContent=`Đăng nhập Zalo trong app — ${a.name} (${p.name})`;
- $('loginPassword').value=sessionPasswords[p.id]||'';
+ const known=hasSessionPassword(p)||!p.username;
+ $('loginPassword').value=sessionPassword(p);
+ $('loginPasswordWrap').hidden=known;
+ $('loginPanelNote').textContent=known?'Đã dùng mật khẩu proxy bạn nhập lúc Thêm Proxy trong phiên này, không hỏi lại và không lưu xuống máy. Bấm Mở QR để hiện mã QR ngay trong app.':'App vừa mở lại nên mật khẩu proxy của phiên trước không còn trong bộ nhớ (app không lưu mật khẩu xuống máy). Nhập lại một lần cho phiên này, các lần đăng nhập/kiểm tra proxy/tải dữ liệu sau sẽ tự dùng.';
  $('loginProtocol').value=p.protocol||'HTTP';
  $('switchProtocolBtn').hidden=true;$('forceLoginBtn').hidden=true;
  $('loginStatus').textContent='App tự thử cả HTTP và SOCKS5 rồi tự chọn giao thức kết nối được — bạn không cần đoán nhà cung cấp dùng giao thức nào. Bấm Kiểm tra proxy hoặc Mở QR đăng nhập.';
  $('loginPanel').hidden=false;
  $('loginPanel').scrollIntoView({behavior:'smooth',block:'center'});
- setTimeout(()=>$('loginPassword').focus(),300);
+ if(!known)setTimeout(()=>$('loginPassword').focus(),300);
 }
 async function runProxyTest(){
  if(!pendingLogin)return null;
  const {p}=pendingLogin;
- const password=$('loginPassword').value;
- sessionPasswords[p.id]=password;
+ const password=hasSessionPassword(p)?sessionPassword(p):$('loginPassword').value;
+ sessionPasswords[p.id]=password;$('loginPasswordWrap').hidden=true;
  $('loginStatus').textContent='Đang tự thử cả HTTP và SOCKS5 (kết nối thử tới Zalo, tối đa khoảng 5 giây)…';
  $('switchProtocolBtn').hidden=true;$('forceLoginBtn').hidden=true;
  let r;
@@ -186,8 +193,8 @@ async function runProxyTest(){
 async function confirmOpenNick(force){
  if(!pendingLogin)return;
  const {p,a}=pendingLogin;
- const password=$('loginPassword').value;
- sessionPasswords[p.id]=password;
+ const password=hasSessionPassword(p)?sessionPassword(p):$('loginPassword').value;
+ sessionPasswords[p.id]=password;$('loginPasswordWrap').hidden=true;
  if(!force){
   const r=await runProxyTest();
   if(!r||!r.ok)return; // khong mo khung trang khi proxy chet/sai giao thuc
@@ -233,13 +240,13 @@ $('addProxy').onclick=()=>{
 $('addNick').onclick=()=>{const p=selected();if(!p||p.accounts.length>=6)return;p.accounts.push({id:Date.now().toString()+Math.random(),name:'Nick '+String(p.accounts.length+1).padStart(2,'0'),logged:false});save();render()};
 $('closeWebview').onclick=()=>{openAccountId=null;$('webviewHost').innerHTML='';$('webviewCard').hidden=true;$('webviewStatus').textContent='';showSection('manage');render();renderManage()};
 function parseProxyLine(line,protocol){
- line=line.trim();if(!line)return null;let username='',host='',port=0;
- if(line.includes('@')){const [auth,rest]=line.split('@');username=auth.split(':')[0];[host,port]=rest.split(':')}
- else{const parts=line.split(':');host=parts[0];port=parts[1];username=parts[2]||''}
+ line=line.trim();if(!line)return null;let username='',password='',host='',port=0;
+ if(line.includes('@')){const at=line.lastIndexOf('@');const auth=line.slice(0,at),rest=line.slice(at+1);const c=auth.indexOf(':');username=c<0?auth:auth.slice(0,c);password=c<0?'':auth.slice(c+1);[host,port]=rest.split(':')}
+ else{const parts=line.split(':');host=parts[0];port=parts[1];username=parts[2]||'';password=parts.slice(3).join(':')}
  port=+port;if(!host||port<1||port>65535)return null;
- return{id:Date.now().toString()+Math.random(),name:'Proxy '+String(proxies.length+1).padStart(2,'0'),protocol,host,port,username,accounts:[]};
+ return{proxy:{id:Date.now().toString()+Math.random(),name:'Proxy '+String(proxies.length+1).padStart(2,'0'),protocol,host,port,username,accounts:[]},password};
 }
-$('addBulk').onclick=()=>{const lines=$('bulkProxy').value.split(/\r?\n/);let n=0;for(const line of lines){const p=parseProxyLine(line,$('protocol').value);if(p){proxies.push(p);selectedId=p.id;n++}}if(n){$('bulkProxy').value='';save();render()}alert(n?`Đã nhập ${n} proxy. Password không được lưu.`:'Không có proxy hợp lệ.')};
+$('addBulk').onclick=()=>{const lines=$('bulkProxy').value.split(/\r?\n/);let n=0;for(const line of lines){const r=parseProxyLine(line,$('protocol').value);if(r){proxies.push(r.proxy);selectedId=r.proxy.id;sessionPasswords[r.proxy.id]=r.password;n++}}if(n){$('bulkProxy').value='';save();render()}alert(n?`Đã nhập ${n} proxy. Mật khẩu chỉ giữ trong bộ nhớ phiên này, không lưu xuống máy.`:'Không có proxy hợp lệ.')};
 async function checkUpdate(manual){
  try{const u=await window.zaloweb.checkUpdate();
   if(u.available&&u.hasAssets){$('updateStatus').textContent=`Có bản ${u.version}, đang tải và cập nhật...`;await window.zaloweb.installUpdate()}
@@ -547,122 +554,123 @@ function selectedCampaignNick(){
  const rows=proxies.flatMap(p=>p.accounts.map(a=>({p,a})));
  return rows.find(r=>checked.includes(r.a.id)&&r.a.logged)||rows.find(r=>checked.includes(r.a.id))||rows.find(r=>r.a.logged)||null;
 }
-const SCRAPE_CONVERSATIONS=`(async()=>{try{
- const sleep=ms=>new Promise(r=>setTimeout(r,ms));
- const seen=new Map();
+const loadCache={conversations:new Map(),members:new Map()}; // cache trong phien app, bam lai khong tai lai tu dau
+const COLLECT_CONV=`function collectConv(seen){
  const bad=/^(zalo|tin nhắn|danh bạ|khám phá|nhật ký|thêm bạn|tạo nhóm|tìm kiếm|tất cả|chưa đọc|phân loại|đăng nhập|quét mã|trang chủ|cộng đồng của tôi)/i;
- function collect(){
-  const els=document.querySelectorAll('[class*="conv"],[class*="Conv"],[class*="conversation"],[data-id],[role="listitem"]');
-  els.forEach(el=>{
-   const text=(el.innerText||'').trim();if(!text)return;
-   const lines=text.split(/\n+/).map(x=>x.trim()).filter(Boolean);
-   const name=lines[0];if(!name||name.length>90||name.length<2||bad.test(name))return;
-   if(/^\d{1,2}:\d{2}/.test(name)||/^(hôm qua|hôm nay|thứ \d|chủ nhật)$/i.test(name))return;
-   let members='';
-   const m=text.match(/(\d[\d\.]*)\s*(thành viên|thanh vien|members)/i)||name.match(/\((\d[\d\.]*)\)\s*$/);
-   if(m)members=m[1];
-   const cls=String(el.className||'')+' '+String(el.innerHTML||'').slice(0,600);
-   const isGroup=!!members||/thành viên|thanh vien|members|nhóm|nhom|group|cộng đồng|cong dong/i.test(text)||/group|Group/.test(cls);
-   const prev=seen.get(name);
-   if(!prev)seen.set(name,{name,members,isGroup});
-   else{prev.isGroup=prev.isGroup||isGroup;if(!prev.members&&members)prev.members=members;}
-  });
- }
- collect();
- // Cuon tung buoc nho de danh sach ao (virtual list) nap them, lap den khi khong co muc moi
- const scrollers=[...document.querySelectorAll('div,ul,section')].filter(d=>d.scrollHeight>d.clientHeight+150&&d.clientHeight>200&&d.clientWidth<640);
- for(const sc of scrollers.slice(0,4)){
-  let lastSize=seen.size,stall=0;
-  for(let i=0;i<80&&stall<4;i++){
-   sc.scrollTop=Math.min(sc.scrollHeight,sc.scrollTop+Math.max(240,sc.clientHeight*0.85));
-   sc.dispatchEvent(new Event('scroll',{bubbles:true}));
-   await sleep(320);collect();
-   if(seen.size===lastSize)stall++;else{stall=0;lastSize=seen.size;}
-   if(sc.scrollTop+sc.clientHeight>=sc.scrollHeight-4&&stall>=2)break;
-  }
-  sc.scrollTop=0;await sleep(200);collect();
- }
- return {url:location.href,title:document.title,items:[...seen.values()]};
-}catch(e){return {url:location.href,error:String(e&&e.message||e),items:[]}}
-})()`;
-function scrapeMembersScript(groupName){
- return `(async()=>{try{
- const sleep=ms=>new Promise(r=>setTimeout(r,ms));
- const target=${JSON.stringify('__GROUP__')};
- const els=[...document.querySelectorAll('[class*="conv"],[class*="Conv"],[class*="conversation"],[data-id],[role="listitem"]')];
- let item=els.find(el=>{const t=(el.innerText||'').trim().split(/\\n+/)[0].trim();return t===target;});
- if(!item)item=els.find(el=>(el.innerText||'').includes(target));
- if(!item)return {error:'Không tìm thấy hội thoại nhóm trong danh sách của nick. Hãy mở nick ở mục 2, mở nhóm đó một lần rồi thử lại.',members:[]};
- item.scrollIntoView();item.click();
- await sleep(3000);
- const counts=new Map();const seenMsg=new Set();
- const bad=/^(zalo|tin nhắn|ghi chú|nội quy|đã xem|đã nhận|hôm qua|hôm nay|thứ \\d|chủ nhật|\\d{1,2}:\\d{2})/i;
- function collect(){
-  const nodes=document.querySelectorAll('[class*="msg"],[class*="Msg"],[class*="message"],[class*="Message"],[class*="bubble"],[class*="chat-item"],[class*="ChatItem"]');
-  nodes.forEach(n=>{
-   let name='';
-   const sender=n.querySelector('[class*="sender"],[class*="Sender"],[class*="author"],[class*="Author"],[class*="name"],[class*="Name"]');
-   if(sender)name=(sender.innerText||'').trim().split(/\\n+/)[0].trim();
-   if(!name||name.length>60||bad.test(name)||name===target)return;
-   const sig=name+'|'+(n.innerText||'').slice(0,160);if(seenMsg.has(sig))return;seenMsg.add(sig);
-   counts.set(name,(counts.get(name)||0)+1);
-  });
- }
- collect();
- const scrollers=[...document.querySelectorAll('div,section')].filter(d=>d.scrollHeight>d.clientHeight+200&&d.clientHeight>250&&d.clientWidth>=420);
- for(const sc of scrollers.slice(0,3)){
-  let last=counts.size,stall=0;
-  for(let i=0;i<40&&stall<3;i++){
-   sc.scrollTop=Math.max(0,sc.scrollTop-Math.max(300,sc.clientHeight*0.85));
-   sc.dispatchEvent(new Event('scroll',{bubbles:true}));
-   await sleep(350);collect();
-   if(counts.size===last)stall++;else{stall=0;last=counts.size;}
-   if(sc.scrollTop<=4&&stall>=2)break;
-  }
-  sc.scrollTop=sc.scrollHeight;await sleep(300);collect();
- }
- return {members:[...counts.entries()].map(([name,interactions])=>({name,interactions}))};
-}catch(e){return {error:String(e&&e.message||e),members:[]}}
-})()`.replace('__GROUP__',groupName.replace(/\\/g,'\\\\').replace(/"/g,'\\"'));
+ let els=[...document.querySelectorAll('[class*="conv"],[class*="Conv"],[class*="conversation"],[class*="thread"],[class*="Thread"],[data-id],[role="listitem"]')];
+ if(els.length<3){els=[...document.querySelectorAll('div')].filter(el=>{const r=el.getBoundingClientRect();return r.width>180&&r.width<560&&r.height>=40&&r.height<=130&&el.querySelector('img')&&(el.innerText||'').trim().split(/\\n+/).filter(Boolean).length>=2;});}
+ els.forEach(el=>{
+  const text=(el.innerText||'').trim();if(!text)return;
+  const lines=text.split(/\\n+/).map(x=>x.trim()).filter(Boolean);const name=lines[0];
+  if(!name||name.length>90||name.length<2||bad.test(name))return;
+  if(/^\\d{1,2}:\\d{2}/.test(name)||/^(hôm qua|hôm nay|thứ \\d|chủ nhật)$/i.test(name))return;
+  let members='';const m=text.match(/(\\d[\\d\\.]*)\\s*(thành viên|thanh vien|members)/i)||name.match(/\\((\\d[\\d\\.]*)\\)\\s*$/);if(m)members=m[1];
+  const cls=String(el.className||'')+' '+String(el.innerHTML||'').slice(0,600);
+  const isGroup=!!members||/thành viên|thanh vien|members|nhóm|nhom|group|cộng đồng|cong dong/i.test(text)||/group|Group|icon-group|users/i.test(cls)||!!el.querySelector('[class*="group"],[class*="Group"],[class*="users"]');
+  const prev=seen.get(name);if(!prev)seen.set(name,{name,members,isGroup});else{prev.isGroup=prev.isGroup||isGroup;if(!prev.members&&members)prev.members=members;}
+ });
+}`;
+const SCRAPE_STEP=`(()=>{try{
+ ${COLLECT_CONV}
+ const seen=new Map();collectConv(seen);
+ const scrollers=[...document.querySelectorAll('div,ul,section')].filter(d=>d.scrollHeight>d.clientHeight+150&&d.clientHeight>200&&d.clientWidth<700).sort((a,b)=>b.scrollHeight-a.scrollHeight);
+ const sc=scrollers[0];
+ let atBottom=true,scrollTop=0,scrollHeight=0;
+ if(sc){sc.scrollTop=Math.min(sc.scrollHeight,sc.scrollTop+Math.max(480,sc.clientHeight*1.5));sc.dispatchEvent(new Event('scroll',{bubbles:true}));scrollTop=sc.scrollTop;scrollHeight=sc.scrollHeight;atBottom=scrollTop+sc.clientHeight>=scrollHeight-4;}
+ return {url:location.href,items:[...seen.values()],atBottom,scrollTop,scrollHeight};
+}catch(e){return {error:String(e&&e.message||e),items:[]}}})()`;
+function memberOpenScript(groupName){
+ return `(()=>{try{
+  const target=${JSON.stringify(groupName)};
+  const els=[...document.querySelectorAll('[class*="conv"],[class*="Conv"],[class*="conversation"],[data-id],[role="listitem"]')];
+  let item=els.find(el=>((el.innerText||'').trim().split(/\\n+/)[0].trim())===target)||els.find(el=>(el.innerText||'').includes(target));
+  if(!item)return {error:'Không tìm thấy hội thoại nhóm "'+target+'" trong danh sách của nick (nhóm chưa hiện trong danh sách hội thoại).'};
+  item.scrollIntoView();item.click();return {ok:true};
+ }catch(e){return {error:String(e&&e.message||e)}}})()`;
 }
-async function getNickView(){
+const MEMBER_STEP=`(()=>{try{
+ const out=[];const bad=/^(zalo|tin nhắn|ghi chú|nội quy|đã xem|đã nhận|hôm qua|hôm nay|thứ \\d|chủ nhật|\\d{1,2}:\\d{2})/i;
+ document.querySelectorAll('[class*="msg"],[class*="Msg"],[class*="message"],[class*="Message"],[class*="bubble"],[class*="chat-item"],[class*="ChatItem"]').forEach(n=>{
+  const sender=n.querySelector('[class*="sender"],[class*="Sender"],[class*="author"],[class*="Author"],[class*="name"],[class*="Name"]');
+  const name=sender?(sender.innerText||'').trim().split(/\\n+/)[0].trim():'';
+  if(!name||name.length>60||bad.test(name))return;
+  out.push({name,sig:name+'|'+(n.innerText||'').slice(0,160)});
+ });
+ const scrollers=[...document.querySelectorAll('div,section')].filter(d=>d.scrollHeight>d.clientHeight+200&&d.clientHeight>250&&d.clientWidth>=420).sort((a,b)=>b.scrollHeight-a.scrollHeight);
+ const sc=scrollers[0];let atTop=true;
+ if(sc){sc.scrollTop=Math.max(0,sc.scrollTop-Math.max(600,sc.clientHeight*1.5));sc.dispatchEvent(new Event('scroll',{bubbles:true}));atTop=sc.scrollTop<=4;}
+ return {messages:out,atTop};
+}catch(e){return {error:String(e&&e.message||e),messages:[]}}})()`;
+async function getNickView(onStatus){
+ const say=m=>{if(onStatus)onStatus(m)};
  const sel=selectedCampaignNick();
- if(!sel)throw new Error('Chưa có nick nào. Vào mục 1 thêm proxy/nick và đăng nhập trước.');
+ if(!sel)throw new Error('Bước chọn nick: chưa có nick nào. Vào mục 1 thêm proxy/nick và đăng nhập trước.');
  const {p,a}=sel;
- if(!a.logged)throw new Error('Nick "'+a.name+'" chưa xác nhận đăng nhập. Vào mục 1 bấm Đăng nhập trong app, quét QR xong nick sẽ hiện ở mục 2, rồi quay lại Tải nhóm.');
+ if(p.username&&!hasSessionPassword(p))throw new Error('Bước mật khẩu proxy: app vừa mở lại nên chưa có mật khẩu proxy của "'+p.name+'" trong bộ nhớ phiên. Vào mục 1 bấm Đăng nhập trong app, nhập mật khẩu một lần rồi quay lại tải dữ liệu.');
  let view=$('zaloWebview'),temp=false;
  if(!view||openAccountId!==a.id){
-  const password=sessionPasswords[p.id]||'';
-  const {partition}=await window.zaloweb.setProxy({...p,password,proxyId:p.id,accountId:a.id});
+  say('Đang tự mở phiên Zalo của nick '+a.name+' (áp proxy '+p.name+')…');
+  let partition;
+  try{({partition}=await window.zaloweb.setProxy({...p,password:sessionPassword(p),proxyId:p.id,accountId:a.id}));}
+  catch(e){throw new Error('Bước áp proxy: không áp được proxy '+p.name+' cho nick '+a.name+': '+e.message)}
   view=document.createElement('webview');
-  view.setAttribute('partition',partition);
+  view.setAttribute('partition',partition);view.setAttribute('allowpopups','');
   view.setAttribute('useragent','Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
-  view.style.cssText='position:absolute;left:-10000px;top:0;width:1280px;height:860px';
+  // De webview trong vung render that (khong day ra -10000px) de danh sach ao cua Zalo nap duoc
+  view.style.cssText='position:fixed;right:12px;bottom:12px;width:420px;height:620px;opacity:.02;pointer-events:none;z-index:1;background:white';
   document.body.appendChild(view);temp=true;
-  await new Promise((resolve,reject)=>{
-   const to=setTimeout(()=>reject(new Error('Tải trang Zalo quá lâu (45 giây). Kiểm tra proxy/mạng rồi thử lại.')),45000);
-   view.addEventListener('did-finish-load',()=>{clearTimeout(to);resolve()},{once:true});
-   view.addEventListener('did-fail-load',e=>{if(e.errorCode===-3)return;clearTimeout(to);reject(new Error('Không tải được Zalo: '+(e.errorDescription||e.errorCode)+'. Kiểm tra proxy/mật khẩu.'))},{once:true});
-   view.src='https://chat.zalo.me/';
-  });
-  await new Promise(r=>setTimeout(r,4000));
+  let fail='';
+  view.addEventListener('did-fail-load',e=>{if(e.errorCode!==-3)fail=e.errorDescription||String(e.errorCode)});
+  view.src='https://chat.zalo.me/';
+  // Cho dang nhap/danh sach hoi thoai san sang bang poll ngan, khong cho cung 4 giay
+  const t0=Date.now();let last={url:'',count:0};
+  while(Date.now()-t0<45000){
+   if(fail){view.remove();throw new Error('Bước tải trang Zalo: không tải được qua proxy '+p.name+' ('+fail+'). Kiểm tra proxy còn hạn/mật khẩu đúng rồi thử lại.');}
+   try{
+    last=await view.executeJavaScript(`({url:location.href,ready:document.readyState,count:document.querySelectorAll('[class*="conv"],[class*="Conv"],[class*="conversation"],[class*="thread"],[class*="Thread"],[data-id],[role="listitem"]').length})`,true);
+   }catch(e){/* trang dang chuyen huong, poll tiep */}
+   if(last.url&&last.url.includes('id.zalo.me')&&Date.now()-t0>6000){view.remove();throw new Error('Bước đăng nhập: phiên nick "'+a.name+'" chưa đăng nhập hoặc đã hết hạn (Zalo chuyển về trang quét QR). Vào mục 1 đăng nhập lại nick này rồi tải dữ liệu.');}
+   if(last.url&&last.url.includes('chat.zalo.me')&&last.count>0)break;
+   say('Đang chờ danh sách hội thoại của nick '+a.name+' sẵn sàng… ('+Math.round((Date.now()-t0)/1000)+' giây)');
+   await new Promise(r=>setTimeout(r,450));
+  }
+  if(!last.count){view.remove();throw new Error('Bước chờ danh sách hội thoại: đã mở Zalo của nick "'+a.name+'" nhưng sau 45 giây danh sách hội thoại chưa hiện (trang: '+(last.url||'chưa rõ')+'). Kiểm tra mạng/proxy rồi thử lại.');}
+ }else{
+  say('Đang dùng phiên Zalo đang mở của nick '+a.name+'…');
  }
- const url=view.getURL?view.getURL():'';
- if(url.includes('id.zalo.me')){if(temp)view.remove();throw new Error('Phiên nick "'+a.name+'" chưa đăng nhập hoặc đã hết hạn. Vào mục 2 mở nick, quét QR đăng nhập lại rồi Tải nhóm.');}
  return {view,temp,nick:a,proxy:p,cleanup:()=>{if(temp)view.remove()}};
 }
-async function scrapeNickConversations(){
- const ctx=await getNickView();
+async function scrapeNickConversations(onStatus,onProgress){
+ const sel=selectedCampaignNick();
+ const cacheKey=sel?sel.p.id+'|'+sel.a.id:null;
+ if(cacheKey&&loadCache.conversations.has(cacheKey)){
+  const c=loadCache.conversations.get(cacheKey);
+  if(onStatus)onStatus('Đã có danh sách tải trong phiên này của nick '+c.nick.name+' ('+c.items.length+' hội thoại) — dùng lại ngay, không tải lại từ đầu.');
+  if(onProgress)onProgress(c.items);
+  return c;
+ }
+ const ctx=await getNickView(onStatus);
  try{
-  let res=null,lastErr=null;
-  for(let attempt=0;attempt<4;attempt++){
-   try{res=await ctx.view.executeJavaScript(SCRAPE_CONVERSATIONS,true);lastErr=null;break}
-   catch(e){lastErr=e;await new Promise(r=>setTimeout(r,2500))}
+  const seen=new Map();let stall=0;
+  for(let step=0;step<80;step++){
+   let res;
+   try{res=await ctx.view.executeJavaScript(SCRAPE_STEP,true);}
+   catch(e){await new Promise(r=>setTimeout(r,600));continue;}
+   if(res&&res.error)throw new Error('Bước đọc danh sách: '+res.error);
+   const before=seen.size;
+   (res.items||[]).forEach(x=>{const prev=seen.get(x.name);if(!prev)seen.set(x.name,x);else{prev.isGroup=prev.isGroup||x.isGroup;if(!prev.members&&x.members)prev.members=x.members;}});
+   if(onProgress)onProgress([...seen.values()]);
+   if(onStatus)onStatus('Đang đọc danh sách hội thoại của nick '+ctx.nick.name+': đã thấy '+seen.size+' hội thoại…');
+   if(seen.size===before)stall++;else stall=0;
+   if(res.atBottom&&stall>=1)break;
+   if(stall>=3)break;
+   await new Promise(r=>setTimeout(r,110));
   }
-  if(lastErr)throw new Error('Chưa đọc được danh sách nhóm từ giao diện Zalo (trang chưa tải xong hoặc phiên chưa sẵn sàng). Hãy mở nick ở mục 2, chờ danh sách hội thoại hiện đủ rồi quay lại Tải nhóm.');
-  if(res&&res.error)throw new Error('Đọc danh sách nhóm bị lỗi trên giao diện Zalo: '+res.error+'. Hãy mở nick ở mục 2, chờ danh sách hội thoại hiện đủ rồi thử lại.');
-  if(!res||!res.items||!res.items.length)throw new Error('Đã vào Zalo của nick "'+ctx.nick.name+'" nhưng chưa đọc được danh sách hội thoại/nhóm trên giao diện. Hãy mở nick ở mục 2, chờ danh sách hội thoại hiện đủ rồi quay lại Tải nhóm.');
-  return {nick:ctx.nick,proxy:ctx.proxy,items:res.items};
+  const items=[...seen.values()];
+  if(!items.length)throw new Error('Bước đọc danh sách: đã vào Zalo của nick "'+ctx.nick.name+'" nhưng không đọc được hội thoại nào trên giao diện. Thử lại sau ít giây; nếu vẫn vậy, mở nick ở mục 2 xem danh sách hội thoại có hiện không.');
+  const out={nick:ctx.nick,proxy:ctx.proxy,items};
+  loadCache.conversations.set(ctx.proxy.id+'|'+ctx.nick.id,out);
+  return out;
  }finally{ctx.cleanup()}
 }
 $('loadDataBtn').onclick=async()=>{
@@ -672,7 +680,13 @@ $('loadDataBtn').onclick=async()=>{
   status.textContent='Đang tải dữ liệu thật từ phiên nick đã đăng nhập…';
   $('loadDataBtn').disabled=true;
   try{
-   const {nick,items}=await scrapeNickConversations();
+   const applyItems=(nick,items)=>{const groups=items.filter(x=>x.isGroup);const friends=items.filter(x=>!x.isGroup);
+    if(kind!=='friend'){loadedGroups=[...groups.map(g=>({name:g.name,members:g.members||'—',owner:nick.name,category:'Nhóm của nick (thật)'})),...friends.map(g=>({name:g.name,members:g.members||'—',owner:nick.name,category:'Hội thoại của nick — kiểm tra tên'}))];}
+    if(kind==='friend'||kind==='friend-invite')loadedTargets=(friends.length?friends:items).map(f=>({name:f.name,category:'Hội thoại/bạn bè (thật)',owner:nick.name,loadedAt:new Date().toLocaleDateString('vi-VN'),phone:''}));
+    if(kind==='group-message'||kind==='group-leave')loadedTargets=loadedGroups.map(g=>({name:g.name,category:g.category,owner:g.owner,loadedAt:new Date().toLocaleDateString('vi-VN')}));
+    renderGroupList();renderTargetList();};
+   const selNick=selectedCampaignNick();
+   const {nick,items}=await scrapeNickConversations(m=>status.textContent=m,items=>{if(selNick)applyItems(selNick.a,items)});
    const groups=items.filter(x=>x.isGroup);
    const friends=items.filter(x=>!x.isGroup);
    if(kind!=='friend'){
@@ -701,22 +715,46 @@ $('loadMembersBtn').onclick=async()=>{
  const chosen=[...document.querySelectorAll('[data-group-check]:checked')].map(x=>x.dataset.groupCheck);
  if(!chosen.length){$('loadStatus').textContent='❌ Chưa chọn nhóm. Bấm Tải nhóm, tích chọn nhóm thật rồi bấm Tải thành viên tương tác.';return}
  $('loadMembersBtn').disabled=true;
- $('loadStatus').textContent='Đang mở nhóm và đọc tất cả thành viên đã tương tác…';
+ const sel=selectedCampaignNick();
+ const cacheKey=sel?sel.p.id+'|'+sel.a.id+'|'+chosen.slice().sort().join('|'):null;
+ if(cacheKey&&loadCache.members.has(cacheKey)){
+  loadedTargets=loadCache.members.get(cacheKey);
+  $('loadStatus').textContent='Đã có '+loadedTargets.length+' thành viên tương tác tải trong phiên này — dùng lại ngay, không tải lại từ đầu.';
+  $('loadMembersBtn').disabled=false;targetPage=1;renderTargetList();return;
+ }
+ $('loadStatus').textContent='Đang tự mở phiên nick và đọc tất cả thành viên đã tương tác…';
  try{
-  const ctx=await getNickView();
+  const ctx=await getNickView(m=>$('loadStatus').textContent=m);
   try{
    const all=[];
    for(const group of chosen){
-    const res=await ctx.view.executeJavaScript(scrapeMembersScript(group),true);
-    if(res&&res.error)throw new Error(res.error);
-    (res.members||[]).forEach(m=>{if(m.name!==ctx.nick.name)all.push({name:m.name,interactions:m.interactions||1,group,category:'Thành viên tương tác',owner:ctx.nick.name})});
+    $('loadStatus').textContent='Đang mở nhóm '+group+'…';
+    const opened=await ctx.view.executeJavaScript(memberOpenScript(group),true);
+    if(opened&&opened.error)throw new Error('Bước mở nhóm: '+opened.error);
+    const counts=new Map(),seenMsg=new Set();let stall=0;
+    for(let step=0;step<60;step++){
+     let res;try{res=await ctx.view.executeJavaScript(MEMBER_STEP,true);}catch(e){await new Promise(r=>setTimeout(r,500));continue;}
+     if(res&&res.error)throw new Error('Bước đọc tin nhắn nhóm '+group+': '+res.error);
+     const before=counts.size;
+     (res.messages||[]).forEach(m=>{if(m.name===ctx.nick.name||m.name===group||seenMsg.has(m.sig))return;seenMsg.add(m.sig);counts.set(m.name,(counts.get(m.name)||0)+1);});
+     // Hien ket qua dan theo tien do
+     loadedTargets=[...counts.entries()].map(([name,interactions])=>({name,interactions,group,category:'Thành viên tương tác',owner:ctx.nick.name})).sort((a,b)=>b.interactions-a.interactions);
+     renderTargetList();
+     $('loadStatus').textContent='Đang đọc thành viên tương tác nhóm '+group+': đã thấy '+counts.size+' người…';
+     if(counts.size===before)stall++;else stall=0;
+     if(res.atTop&&stall>=1)break;
+     if(stall>=3)break;
+     await new Promise(r=>setTimeout(r,step===0?700:110));
+    }
+    counts.forEach((interactions,name)=>all.push({name,interactions,group,category:'Thành viên tương tác',owner:ctx.nick.name}));
    }
    const seen=new Map();
    all.forEach(m=>{const k=m.group+'|'+m.name;if(!seen.has(k)||seen.get(k).interactions<m.interactions)seen.set(k,m)});
    loadedTargets=[...seen.values()].sort((a,b)=>b.interactions-a.interactions);
+   if(cacheKey)loadCache.members.set(cacheKey,loadedTargets);
    $('loadStatus').textContent=loadedTargets.length
     ?'✅ Đã tải tất cả '+loadedTargets.length+' thành viên đã tương tác của '+chosen.length+' nhóm. Tìm tên hoặc Chọn tất cả rồi Thêm vào chiến dịch.'
-    :'⚠️ Đã mở nhóm nhưng chưa đọc được người gửi tin nào trên giao diện. Hãy mở nhóm ở mục 2, cuộn xem tin nhắn rồi thử lại.';
+    :'⚠️ Đã mở nhóm nhưng chưa đọc được người gửi tin nào trên giao diện. Nhóm có thể chưa có tin nhắn hiển thị; thử lại sau ít giây.';
   }finally{ctx.cleanup()}
  }catch(e){
   loadedTargets=[];

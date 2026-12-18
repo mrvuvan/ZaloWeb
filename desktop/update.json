@@ -1,6 +1,6 @@
 {
-  "version": "0.5.11",
+  "version": "0.5.12",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "fa210b5405149a70b8d74989822bb56f5d3c277fb4a8ebd5124031841433bdc2",
-  "notes": "Tai nhom/ban be/thanh vien: cuon nap toan bo danh sach o moi tac vu, khong chi phan dang hien; thanh vien tuong tac mac dinh tat ca, bo phan manh loc."
+  "appAsarSha256": "a592a3f95d8198b6fb3105dbca27a8e6de12de9b2621118d0ec3d4ab9d504aff",
+  "notes": "Bo nhap lai mat khau proxy khi da nhap luc Them Proxy; tai nhom/ban be/thanh vien tu mo phien nick da luu, doc nhanh hon, hien dan, cache trong phien; muc 1 hien danh sach nick da dang nhap."
 }
