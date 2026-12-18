@@ -1,6 +1,6 @@
 {
-  "version": "0.5.35",
+  "version": "0.5.36",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "23242832e35a3ec6921b32d3e4aa123e581d1050fb2f28f5ea435941cf7cf7f8",
-  "notes": "Sua dut diem theo goi loi that 17:03: quet ngam an that khong che giao dien, chi hien to khi Kiem tra bao mat/QR; quet link khong nhan Kiem tra bao mat la nhom, xu ly xong quet lai link moi, xoa nhom link cu/nhom gia; tai thanh vien khong con cho tai toan bo ban be chan truoc."
+  "appAsarSha256": "6919361f30ab16157a991a0247f414b7ee2be234679ff595a94e7ddd543d5a5c",
+  "notes": "Them tuy chon Chay ngay lap tuc cho chien dich: nut o tung chien dich/da chon/tat ca, bam la bat dau hang doi ngay khong cho ngay bat dau/gio hang ngay, van giu gian cach giay va gioi han ngay; trang thai Dang chay ngay lap tuc."
 }
