@@ -102,3 +102,4 @@ User nhắc lỗi quên nhiều lần. Trước **mỗi** việc, bắt buộc:
 - [ ] Tác vụ tải dữ liệu không chạy song song tranh cùng khung Zalo: đọc số thành viên nền bị hủy khi có tác vụ tải mới (loadGeneration).
 - [ ] Nút **Đóng gói lỗi** trong app gom chẩn đoán tải dữ liệu + version + bước kẹt + khung chat đang thấy thành ZIP gửi Muse, không chứa mật khẩu proxy/cookie/token/nội dung tin nhắn riêng.
 - [ ] Mọi thay đổi GitHub của một bản gộp thành một lần ghi duy nhất, không tách nhiều lần đẩy gây nhiều thẻ phê duyệt.
+- [ ] Bấm trong khung Zalo phải là chuột thật qua `webview.sendInputEvent` (realClick), không dispatch MouseEvent tổng hợp — gói lỗi v0.5.21 chứng minh click tổng hợp không mở được Danh bạ/khung chat trên Zalo Web thật; script tiêm chỉ trả tọa độ, host bấm thật. Kiểm script sinh ra bằng `node --check`/parse trước phát hành (regex `\\n` trong template literal).
