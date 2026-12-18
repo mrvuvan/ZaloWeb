@@ -76,7 +76,7 @@ app.on('login', (event, _webContents, _details, authInfo, callback) => {
 ipcMain.handle('app-version', () => app.getVersion());
 ipcMain.handle('check-update', async () => {
   const u = await checkForUpdate(app.getVersion());
-  return { version: u.version, available: u.available, hasAssets: !!(u.zip && u.sha) };
+  return { version: u.version, available: u.available, hasAssets: u.channel==='repo' || !!(u.zip && u.sha) };
 });
 ipcMain.handle('install-update', async () => {
   if (!app.isPackaged) throw new Error('Ban chay thu chua cai dat, khong tu cap nhat');

@@ -1,56 +1,83 @@
-﻿# CapNhat-ZaloWeb.ps1 - Launcher tu cap nhat ZaloWeb tu GitHub Releases
-# Bam CapNhat-ZaloWeb.bat: kiem tra ban moi, tai ZIP + SHA-256, kiem tra, giai nen chep de, mo lai app.
-# Du lieu phien/profile/chien dich nam ngoai thu muc app (AppData) nen khong bi ghi de.
+# CapNhat-ZaloWeb.ps1 - Launcher tu cap nhat ZaloWeb
+# Kenh chinh: desktop/update.json tren GitHub repo mrvuvan/ZaloWeb
+# (tai app.asar dang base64, kiem SHA-256, thay resources/app.asar, mo lai app).
+# Khong phu thuoc GitHub Release. Du lieu phien/profile/chien dich o AppData, khong bi ghi de.
 $ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $appDir = Join-Path $root 'win-unpacked'
 $exe = Join-Path $appDir 'ZaloWeb.exe'
+$asar = Join-Path $appDir 'resources\app.asar'
+$versionFile = Join-Path $root 'version.txt'
+$logFile = Join-Path $root 'CapNhat.log'
 $repo = 'mrvuvan/ZaloWeb'
+$updateJsonUrl = "https://raw.githubusercontent.com/$repo/main/desktop/update.json"
 
+function Log($msg) {
+    $line = "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] $msg"
+    Write-Host $line
+    Add-Content -Path $logFile -Value $line -Encoding UTF8
+}
 function Start-App {
-    if (Test-Path $exe) { Write-Host 'Dang mo ZaloWeb...'; Start-Process $exe }
-    else { Write-Host "Khong thay $exe - hay giai nen lai goi ZaloWeb-PC." }
+    if (Test-Path $exe) { Log 'Dang mo ZaloWeb...'; Start-Process $exe }
+    else { Log "Khong thay $exe - hay giai nen lai goi ZaloWeb-PC." }
+}
+function Compare-Version($a, $b) {
+    $pa = @($a -split '\.' | ForEach-Object { [int]$_ })
+    $pb = @($b -split '\.' | ForEach-Object { [int]$_ })
+    for ($i = 0; $i -lt 3; $i++) {
+        $x = if ($i -lt $pa.Count) { $pa[$i] } else { 0 }
+        $y = if ($i -lt $pb.Count) { $pb[$i] } else { 0 }
+        if ($x -gt $y) { return 1 }
+        if ($x -lt $y) { return -1 }
+    }
+    return 0
 }
 
 try {
-    Write-Host 'Dang kiem tra ban moi tren GitHub Releases...'
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers @{ 'User-Agent' = 'ZaloWeb-Updater' }
-    $zipAsset = $release.assets | Where-Object { $_.name -eq 'ZaloWeb-Desktop-Windows.zip' } | Select-Object -First 1
-    $shaAsset = $release.assets | Where-Object { $_.name -eq 'ZaloWeb-Desktop-Windows.zip.sha256' } | Select-Object -First 1
-    if (-not $zipAsset -or -not $shaAsset) {
-        Write-Host "Ban phat hanh $($release.tag_name) chua co file cap nhat. Giu nguyen ban hien tai."
+    $current = '0.0.0'
+    if (Test-Path $versionFile) { $current = (Get-Content $versionFile -Raw).Trim() }
+    Log "Ban hien tai: $current. Dang kiem tra ban moi..."
+    $manifest = Invoke-RestMethod -Uri ($updateJsonUrl + '?t=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) -Headers @{ 'User-Agent' = 'ZaloWeb-Updater'; 'Cache-Control' = 'no-cache' }
+    $latest = ([string]$manifest.version).TrimStart('v')
+    Log "Ban moi nhat tren GitHub: $latest"
+    if ((Compare-Version $latest $current) -le 0) {
+        Log 'Da la ban moi nhat, khong can cap nhat.'
         Start-App; exit 0
     }
     $tmp = Join-Path $env:TEMP ('zaloweb-update-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $tmp | Out-Null
-    $zipPath = Join-Path $tmp 'ZaloWeb-Desktop-Windows.zip'
-    Write-Host "Dang tai ban $($release.tag_name)..."
-    Invoke-WebRequest -Uri $zipAsset.browser_download_url -OutFile $zipPath -Headers @{ 'User-Agent' = 'ZaloWeb-Updater' }
-    $shaText = (Invoke-WebRequest -Uri $shaAsset.browser_download_url -Headers @{ 'User-Agent' = 'ZaloWeb-Updater' }).Content
-    $expected = ($shaText -split '\s+')[0].Trim().ToLower()
-    $actual = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLower()
+    $b64Path = Join-Path $tmp 'app.asar.b64.txt'
+    Log "Dang tai ban $latest..."
+    Invoke-WebRequest -Uri $manifest.appAsarB64Url -OutFile $b64Path -Headers @{ 'User-Agent' = 'ZaloWeb-Updater' }
+    $bytes = [Convert]::FromBase64String(((Get-Content $b64Path -Raw) -replace '\s', ''))
+    $newAsar = Join-Path $tmp 'app.asar'
+    [IO.File]::WriteAllBytes($newAsar, $bytes)
+    $actual = (Get-FileHash -Path $newAsar -Algorithm SHA256).Hash.ToLower()
+    $expected = ([string]$manifest.appAsarSha256).Trim().ToLower()
     if ($actual -ne $expected) {
-        Write-Host 'LOI: SHA-256 khong khop, huy cap nhat de an toan.'
+        Log 'LOI: SHA-256 khong khop, huy cap nhat de an toan.'
         Start-App; exit 1
     }
-    Write-Host 'SHA-256 khop. Dang giai nen va chep de...'
-    $stage = Join-Path $tmp 'stage'
-    Expand-Archive -Path $zipPath -DestinationPath $stage -Force
-    $srcApp = Join-Path $stage 'win-unpacked'
-    if (-not (Test-Path $srcApp)) { $srcApp = $stage }
+    Log 'SHA-256 khop. Dang dong app va thay ban moi...'
     Get-Process ZaloWeb -ErrorAction SilentlyContinue | Stop-Process -Force
     Start-Sleep -Seconds 1
-    Copy-Item -Path (Join-Path $srcApp '*') -Destination $appDir -Recurse -Force
-    # Cap nhat ca file launcher o goc neu ban moi co
+    if (Test-Path $asar) { Copy-Item $asar ($asar + '.bak') -Force }
+    Copy-Item $newAsar $asar -Force
+    Set-Content -Path $versionFile -Value $latest -Encoding ASCII
+    # Cap nhat ca file launcher o goc neu manifest co
     foreach ($f in 'CapNhat-ZaloWeb.bat','CapNhat-ZaloWeb.ps1') {
-        $nf = Join-Path $stage $f
-        if (Test-Path $nf) { Copy-Item $nf (Join-Path $root $f) -Force }
+        try {
+            $url = "https://raw.githubusercontent.com/$repo/main/desktop/update-launcher/$f"
+            Invoke-WebRequest -Uri $url -OutFile (Join-Path $tmp $f) -Headers @{ 'User-Agent' = 'ZaloWeb-Updater' }
+            Copy-Item (Join-Path $tmp $f) (Join-Path $root $f) -Force
+        } catch { Log "Bo qua cap nhat $f : $($_.Exception.Message)" }
     }
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
-    Write-Host "Da cap nhat len ban $($release.tag_name). Du lieu phien/chien dich duoc giu nguyen."
+    Log "Da cap nhat len ban $latest. Du lieu phien/chien dich duoc giu nguyen."
     Start-App
 } catch {
-    Write-Host "Chua cap nhat duoc: $($_.Exception.Message)"
-    Write-Host 'Giu nguyen ban hien tai va mo app.'
+    Log "Chua cap nhat duoc: $($_.Exception.Message)"
+    Log 'Giu nguyen ban hien tai va mo app. Xem CapNhat.log de biet chi tiet.'
     Start-App
 }
