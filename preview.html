@@ -574,10 +574,10 @@ let loadGeneration=0; // tang moi khi co tac vu tai moi: huy doc so thanh vien n
 let loadDiagLines=[];
 function diagReset(title){loadDiagLines=[];const w=$('loadDiagWrap');if(w)w.hidden=false;diagLog(title||'Bắt đầu tải dữ liệu');}
 function diagLog(msg){const line='['+new Date().toLocaleTimeString('vi-VN')+'] '+msg;loadDiagLines.push(line);if(loadDiagLines.length>120)loadDiagLines=loadDiagLines.slice(-120);const el=$('loadDiag');if(el){el.textContent=loadDiagLines.join('\n');el.scrollTop=el.scrollHeight;}const w=$('loadDiagWrap');if(w)w.hidden=false;}
-function diagSummary(d){if(!d)return 'không có dữ liệu khung chat';return 'url='+(d.url||'?')+' | tiêu đề khung='+(d.header?String(d.header).split('\n')[0]:'chưa thấy')+(d.headerCands&&d.headerCands.length?' | ứng viên tiêu đề=['+d.headerCands.join(' / ')+']':'')+' | ô nhập tin='+(d.composer?'có':'không')+' | hàng tin ứng viên='+(d.candidates??'?')+' | node tin='+(d.nodes??'?')+' | cuộn='+(d.scrollTop??'?')+'/'+(d.scrollHeight??'?');}
+function diagSummary(d){if(!d)return 'không có dữ liệu khung chat';return 'url='+String(d.url||'?').slice(0,60)+' | tiêu đề khung='+(d.header?String(d.header).split('\n')[0]:'chưa thấy')+(d.headerCands&&d.headerCands.length?' | ứng viên tiêu đề=['+d.headerCands.join(' / ')+']':'')+' | ô nhập tin='+(d.composer?'có':'không')+' | hàng tin ứng viên='+(d.candidates??'?')+' | node tin='+(d.nodes??'?')+' | cuộn='+(d.scrollTop??'?')+'/'+(d.scrollHeight??'?');}
 // Bai hoc goi loi v0.5.21: click tong hop (dispatch MouseEvent) khong mo duoc Danh ba/khung chat
 // tren Zalo Web that (React/virtual list bo qua). Bam chuot THAT qua webview.sendInputEvent.
-async function realClick(view,pt){
+async function realClick(view,pt,doubleClick){
  if(!view||!pt||typeof pt.x!=='number'||typeof pt.y!=='number')return false;
  const x=Math.round(pt.x),y=Math.round(pt.y);
  // Goi loi v0.5.22: danh ba @0,0 (phan tu 0px / khung Zalo dang an) -> bam that khong trung gi.
@@ -585,10 +585,14 @@ async function realClick(view,pt){
  try{view.focus&&view.focus();}catch(e){}
  try{
   view.sendInputEvent({type:'mouseMove',x,y});
-  await new Promise(r=>setTimeout(r,25));
-  view.sendInputEvent({type:'mouseDown',x,y,button:'left',clickCount:1});
-  await new Promise(r=>setTimeout(r,35));
-  view.sendInputEvent({type:'mouseUp',x,y,button:'left',clickCount:1});
+  await new Promise(r=>setTimeout(r,60));
+  const n=doubleClick?2:1;
+  for(let k=1;k<=n;k++){
+   view.sendInputEvent({type:'mouseDown',x,y,button:'left',clickCount:k});
+   await new Promise(r=>setTimeout(r,70));
+   view.sendInputEvent({type:'mouseUp',x,y,button:'left',clickCount:k});
+   await new Promise(r=>setTimeout(r,90));
+  }
   return true;
  }catch(e){diagLog('Bấm chuột thật lỗi: '+e.message);return false;}
 }
@@ -781,7 +785,20 @@ function findGroupScript(groupName,scroll){
   // Chi mo dung nhom da chon: khop tuyet doi, hoac ten bi cat ngan bang dau … (tien to dai >=10)
   let item=rows.find(el=>nameOf(el)===t)
     ||rows.find(el=>{const n=nameOf(el),nBare=stripDots(n);return (n!==nBare&&nBare.length>=10&&tBare.startsWith(nBare))||(t!==tBare&&tBare.length>=10&&n.startsWith(tBare))});
-  if(item){item.scrollIntoView({block:'center'});const r=item.getBoundingClientRect();return {ok:true,found:nameOf(item),rows:rows.length,click:{x:r.left+Math.min(120,r.width/2),y:r.top+r.height/2,w:Math.round(r.width),h:Math.round(r.height),left:Math.round(r.left),top:Math.round(r.top)}};}
+  if(item){item.scrollIntoView({block:'center'});
+   // Goi loi v0.5.25: bam 1 diem left+120 vao dong nhom khong mo khung chat, chan doan
+   // khong ghi toa do/phan tu trung. Tra nhieu diem bam (ten nhom/giua dong/menu ...)
+   // kem phan tu tai diem do de thu lan luot va ghi bang chung.
+   const r=item.getBoundingClientRect();
+   const hitAt=(x,y)=>{try{const e=document.elementFromPoint(x,y);if(!e)return '?';const t=((e.innerText||'').trim().split(/\\n+/)[0]||'').slice(0,40);return e.tagName.toLowerCase()+(t?':'+t:'')}catch(err){return '?'}};
+   const mk=(label,x,y)=>({label,x,y,w:Math.round(r.width),h:Math.round(r.height),hit:hitAt(x,y)});
+   const nameEls=[...item.querySelectorAll('div,span,a')].filter(e=>{const er=e.getBoundingClientRect();const f=norm((e.innerText||'').trim().split(/\\n+/)[0]||'');return er.width>=40&&er.height>=14&&er.height<=44&&(f===t||(stripDots(f)!==f&&tBare.startsWith(stripDots(f))))}).sort((a,b)=>{const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();return ra.width*ra.height-rb.width*rb.height});
+   const pts=[];
+   if(nameEls.length){const nr=nameEls[0].getBoundingClientRect();pts.push(mk('ten-nhom',nr.left+Math.min(90,nr.width/2),nr.top+nr.height/2));}
+   pts.push(mk('giua-dong',r.left+r.width*0.45,r.top+r.height/2));
+   pts.push(mk('menu-...',r.right-26,r.top+r.height/2));
+   pts.push(mk('avatar',r.left+34,r.top+r.height/2));
+   return {ok:true,found:nameOf(item),rows:rows.length,rect:{left:Math.round(r.left),top:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)},click:pts[0],clickPoints:pts};}
   ${scroll?`const scrollers=[...document.querySelectorAll('div,ul,section')].filter(d=>{const r=d.getBoundingClientRect();return d.scrollHeight>d.clientHeight+150&&d.clientHeight>200&&d.clientWidth<1250&&r.left<1100}).sort((a,b)=>b.scrollHeight-a.scrollHeight);
   const sc=scrollers[0];let atBottom=true,scrollTop=0,scrollHeight=0;
   if(sc){sc.scrollTop=Math.min(sc.scrollHeight,sc.scrollTop+Math.max(480,sc.clientHeight*1.5));sc.dispatchEvent(new Event('scroll',{bubbles:true}));scrollTop=sc.scrollTop;scrollHeight=sc.scrollHeight;atBottom=scrollTop+sc.clientHeight>=scrollHeight-4;}
@@ -871,10 +888,71 @@ async function gotoContacts(view,kind,onStatus){
  diagLog('Điều hướng Danh bạ quá 10 lần thử ('+Math.round((Date.now()-t0)/1000)+' giây), chưa vào được '+(kind==='groups'?'Danh sách nhóm':'Danh sách bạn bè')+', bước cuối: '+(lastStage||'?')+'.');
  return false;
 }
+const CLICK_MENU_CHAT=`(()=>{try{
+ const norm=x=>String(x||'').toLowerCase().replace(/\\s+/g,' ').trim();
+ const els=[...document.querySelectorAll('div,span,button,a,li,[role="menuitem"],[role="button"],[title],[aria-label]')];
+ const label=el=>norm((el.getAttribute&&(el.getAttribute('title')||el.getAttribute('aria-label')))||'');
+ const cands=els.filter(e=>{const r=e.getBoundingClientRect();const t=norm((e.innerText||'').trim().split(/\\n+/)[0]||'');const l=label(e);
+  return r.width>=60&&r.width<=420&&r.height>=22&&r.height<=90&&r.left>120&&
+   (t==='nhắn tin'||t==='gửi tin nhắn'||t==='mở trò chuyện'||t==='chat'||t==='xem thông tin nhóm'||l==='nhắn tin'||l==='gửi tin nhắn'||l==='mở trò chuyện');})
+  .sort((a,b)=>{const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();return ra.width*ra.height-rb.width*rb.height});
+ const el=cands[0];
+ if(el){const r=el.getBoundingClientRect();return {ok:true,text:norm((el.innerText||'').trim().split(/\\n+/)[0]||label(el)),click:{x:r.left+r.width/2,y:r.top+r.height/2,w:Math.round(r.width),h:Math.round(r.height)}}}
+ return {ok:false};
+}catch(e){return {ok:false,error:String(e&&e.message||e)}}})()`;
+async function tryGroupClickPoints(view,group,r,context,onStatus){
+ const pts=(r&&r.clickPoints&&r.clickPoints.length)?r.clickPoints:(r&&r.click?[r.click]:[]);
+ diagLog(context+': dòng nhóm "'+((r&&r.found)||group)+'" rect='+(r&&r.rect?r.rect.left+','+r.rect.top+' '+r.rect.w+'x'+r.rect.h:'?')+', thử '+pts.length+' điểm bấm (tên nhóm/giữa dòng/menu …/avatar + nhấp đúp tên).');
+ for(const pt of pts){
+  diagLog('Bấm điểm '+(pt.label||'?')+' @'+Math.round(pt.x)+','+Math.round(pt.y)+' trúng '+(pt.hit||'?')+'…');
+  await realClick(view,pt);await new Promise(x=>setTimeout(x,650));
+  if(pt.label==='menu-...'){
+   try{const m=await view.executeJavaScript(CLICK_MENU_CHAT,true);
+    if(m&&m.ok){diagLog('Menu … hiện mục "'+(m.text||'Nhắn tin')+'" @'+Math.round(m.click.x)+','+Math.round(m.click.y)+', bấm mở trò chuyện…');await realClick(view,m.click);await new Promise(x=>setTimeout(x,650));}
+    else diagLog('Menu … không thấy mục Nhắn tin/Mở trò chuyện.');
+   }catch(e){diagLog('Đọc menu … lỗi: '+e.message);}
+  }
+  const v=await verifyChatOpened(view,group,onStatus,6);if(v.ok)return true;
+ }
+ const namePt=pts.find(p=>p.label==='ten-nhom')||pts[0];
+ if(namePt){
+  diagLog('Nhấp đúp tên nhóm @'+Math.round(namePt.x)+','+Math.round(namePt.y)+' trúng '+(namePt.hit||'?')+'…');
+  await realClick(view,namePt,true);await new Promise(x=>setTimeout(x,700));
+  const v=await verifyChatOpened(view,group,onStatus,8);if(v.ok)return true;
+ }
+ return false;
+}
+async function gotoMessages(view,onStatus){
+ // Bam icon Tin nhan thanh trai: nhan title/aria truoc, khong co thi icon svg dau tien
+ // (avatar la img). Goi loi v0.5.25 tim kiem khi dang o Danh ba chi loc danh sach nhom
+ // 132->1, khong phai tim kiem toan cuc mo hoi thoai.
+ for(let i=0;i<6;i++){
+  let r=null;
+  try{r=await view.executeJavaScript(`(()=>{try{
+   const norm=x=>String(x||'').toLowerCase().replace(/\\\\s+/g,' ').trim();
+   const label=el=>norm((el.getAttribute&&(el.getAttribute('title')||el.getAttribute('aria-label')||el.getAttribute('data-tooltip')))||'');
+   const all=[...document.querySelectorAll('div,span,button,a,[title],[aria-label]')];
+   const byLabel=all.filter(el=>{const b=el.getBoundingClientRect();return b.left<160&&b.width>=24&&b.width<=180&&b.height>=24&&b.height<=150&&(label(el)==='tin nhắn'||label(el)==='messages')}).sort((a,b)=>{const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();return ra.width*ra.height-rb.width*rb.height})[0];
+   if(byLabel){const b=byLabel.getBoundingClientRect();return {click:{x:b.left+b.width/2,y:b.top+b.height/2,w:Math.round(b.width),h:Math.round(b.height)},how:'nhan-tin-nhan'};}
+   const railRaw=all.filter(el=>{const b=el.getBoundingClientRect();return b.left<64&&b.right<=104&&b.width>=24&&b.width<=100&&b.height>=24&&b.height<=100&&el.querySelector('svg')&&!el.querySelector('img')&&!/tìm kiếm|tim kiem|search/.test(label(el))}).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
+   const rail=[];for(const el of railRaw){const b=el.getBoundingClientRect();const cy=b.top+b.height/2;if(!rail.find(u=>Math.abs(u.cy-cy)<26))rail.push({el,cy});}
+   if(rail.length){const b=rail[0].el.getBoundingClientRect();return {click:{x:b.left+b.width/2,y:b.top+b.height/2,w:Math.round(b.width),h:Math.round(b.height)},how:'icon-svg-dau'};}
+   return null;
+  }catch(e){return null}})()`,true);}catch(e){}
+  if(r&&r.click){diagLog('Chuyển sang Tin nhắn ('+r.how+') @'+Math.round(r.click.x)+','+Math.round(r.click.y)+' để tìm kiếm toàn cục/mở hội thoại…');await realClick(view,r.click);await new Promise(x=>setTimeout(x,800));}
+  try{const p=await view.executeJavaScript(PROBE_PANEL,true);
+   const labels=((p&&p.labels)||[]).join(' ');
+   if(/phân loại|tất cả|chưa đọc/i.test(labels)){diagLog('Đã ở danh sách hội thoại Tin nhắn (nhãn: '+labels+').');return true;}
+  }catch(e){}
+  await new Promise(x=>setTimeout(x,400));
+ }
+ diagLog('Chưa xác minh được đã chuyển sang Tin nhắn, vẫn thử tìm kiếm/hội thoại.');
+ return false;
+}
 async function openGroupInView(view,group,onStatus,shouldAbort){
  const say=m=>{if(onStatus)onStatus(m);diagLog(m);};
  const aborted=()=>shouldAbort&&shouldAbort();
- // 1) Mo tu Danh ba -> Danh sach nhom, XAC MINH khung chat dung ten nhom da chon
+ // 1) Danh ba -> Danh sach nhom: bam nhieu diem tren dong nhom, xac minh khung chat
  if(await gotoContacts(view,'groups',onStatus)){
   diagLog('Đã vào Danh bạ → Danh sách nhóm, đang tìm nhóm "'+group+'"…');
   try{await view.executeJavaScript(RESET_LIST_SCROLL,true);}catch(e){}
@@ -882,47 +960,45 @@ async function openGroupInView(view,group,onStatus,shouldAbort){
   for(let step=0;step<70;step++){
    if(aborted()){diagLog('Đã hủy mở nhóm "'+group+'" (có tác vụ tải mới ưu tiên).');return false;}
    let r;try{r=await view.executeJavaScript(findGroupScript(group,true),true);}catch(e){diagLog('Lỗi tìm nhóm trong Danh sách nhóm: '+e.message);await new Promise(x=>setTimeout(x,500));continue;}
-   if(r&&r.ok){diagLog('Đã bấm dòng nhóm "'+(r.found||group)+'" trong Danh sách nhóm (thấy '+r.rows+' dòng), đang xác minh khung chat đúng tên nhóm…');
-    await realClick(view,r.click);await new Promise(x=>setTimeout(x,700));const v=await verifyChatOpened(view,group,onStatus);if(v.ok)return true;
-    say('Bấm dòng nhóm trong Danh sách nhóm nhưng khung chat chưa mở đúng nhóm, thử tìm kiếm/hội thoại…');break;}
+   if(r&&r.ok){
+    if(await tryGroupClickPoints(view,group,r,'Trong Danh sách nhóm',onStatus))return true;
+    say('Bấm dòng nhóm trong Danh sách nhóm chưa mở được khung chat, chuyển sang Tin nhắn tìm kiếm toàn cục…');break;}
    if(r&&r.atBottom&&step>1){diagLog('Đã cuộn hết Danh sách nhóm mà không thấy nhóm "'+group+'" (dòng thấy ở bước cuối: '+(r.rows||0)+').');break;}
    if(step%12===0)say('Đang cuộn Danh sách nhóm tìm nhóm '+group+'…');
    await new Promise(x=>setTimeout(x,150));
   }
- }else diagLog('Chưa mở được Danh bạ → Danh sách nhóm, chuyển sang tìm kiếm tên nhóm rồi hội thoại.');
+ }else diagLog('Chưa mở được Danh bạ → Danh sách nhóm, chuyển sang Tin nhắn tìm kiếm toàn cục.');
  if(aborted())return false;
- // 2) Tim kiem ten nhom (o tim kiem that / icon kinh lup mo rong)
- say('Đang tìm kiếm tên nhóm "'+group+'" trong Zalo Web…');
+ // 2) Tin nhan -> tim kiem toan cuc (khong tim kiem khi dang o Danh ba: chi loc danh sach)
+ await gotoMessages(view,onStatus);
+ say('Đang tìm kiếm toàn cục tên nhóm "'+group+'" ở Tin nhắn…');
  for(let attempt=0;attempt<3;attempt++){
   let sr;try{sr=await view.executeJavaScript(searchGroupScript(group),true);}catch(e){diagLog('Tìm kiếm tên nhóm lỗi: '+e.message);break;}
-  if(sr&&sr.ok){diagLog('Đã gõ tên nhóm vào ô tìm kiếm (placeholder: '+(sr.placeholder||'?')+'), đang chờ kết quả…');break;}
+  if(sr&&sr.ok){diagLog('Đã gõ tên nhóm vào ô tìm kiếm toàn cục (placeholder: '+(sr.placeholder||'?')+'), đang chờ kết quả…');break;}
   if(sr&&sr.expand){await realClick(view,sr.click);diagLog('Đã bấm icon tìm kiếm để mở ô tìm kiếm, thử lại…');await new Promise(x=>setTimeout(x,800));continue;}
-  if(sr&&sr.error){diagLog('Tìm kiếm tên nhóm: '+sr.error);
-   try{const p=await view.executeJavaScript(PROBE_PANEL,true);diagLog('Panel trái đang thấy: nhãn=['+((p&&p.labels)||[]).join(', ')+'] ô nhập=['+((p&&p.inputs)||[]).join(', ')+']');}catch(e){}
-   break;}
+  if(sr&&sr.error){diagLog('Tìm kiếm tên nhóm: '+sr.error);break;}
  }
  for(let step=0;step<14;step++){
   if(aborted()){try{await view.executeJavaScript(CLEAR_SEARCH,true);}catch(e){}return false;}
   await new Promise(x=>setTimeout(x,600));
   let r;try{r=await view.executeJavaScript(findGroupScript(group,false),true);}catch(e){continue;}
-  if(r&&r.ok){diagLog('Đã bấm kết quả tìm kiếm nhóm "'+(r.found||group)+'", đang xác minh khung chat đúng tên nhóm…');
-   await realClick(view,r.click);await new Promise(x=>setTimeout(x,700));const v=await verifyChatOpened(view,group,onStatus);
+  if(r&&r.ok){
+   const ok=await tryGroupClickPoints(view,group,r,'Kết quả tìm kiếm toàn cục',onStatus);
    try{await view.executeJavaScript(CLEAR_SEARCH,true);}catch(e){}
-   if(v.ok)return true;break;}
+   if(ok)return true;break;}
  }
  try{await view.executeJavaScript(CLEAR_SEARCH,true);}catch(e){}
  if(aborted())return false;
- // 3) Du phong: cuon danh sach hoi thoai (chi bam dong khop dung ten nhom)
+ // 3) Cuon danh sach hoi thoai Tin nhan, bam nhieu diem tren dong dung ten nhom
  say('Đang tìm nhóm '+group+' trong danh sách hội thoại…');
- try{const mp=await view.executeJavaScript(`(()=>{const norm=x=>String(x||'').toLowerCase().replace(/\\s+/g,' ').trim();const el=[...document.querySelectorAll('div,span,button,[title],[aria-label]')].filter(e=>{const r=e.getBoundingClientRect();const l=norm((e.getAttribute&&(e.getAttribute('title')||e.getAttribute('aria-label')))||((e.innerText||'').trim().split(/\\n+/)[0]||''));return r.left<160&&r.width>=24&&r.width<=180&&r.height>=24&&r.height<=140&&l==='tin nhắn'}).sort((a,b)=>{const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();return ra.width*ra.height-rb.width*rb.height})[0];if(el){const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};}return null})()`,true);if(mp)await realClick(view,mp);}catch(e){}
- await new Promise(x=>setTimeout(x,700));
  try{await view.executeJavaScript(RESET_LIST_SCROLL,true);}catch(e){}
  await new Promise(x=>setTimeout(x,450));
  for(let step=0;step<50;step++){
   if(aborted())return false;
   let r;try{r=await view.executeJavaScript(findGroupScript(group,true),true);}catch(e){await new Promise(x=>setTimeout(x,500));continue;}
-  if(r&&r.ok){diagLog('Đã bấm hội thoại nhóm "'+(r.found||group)+'", đang xác minh khung chat đúng tên nhóm…');
-   await realClick(view,r.click);await new Promise(x=>setTimeout(x,700));const v=await verifyChatOpened(view,group,onStatus);if(v.ok)return true;break;}
+  if(r&&r.ok){
+   if(await tryGroupClickPoints(view,group,r,'Trong danh sách hội thoại',onStatus))return true;
+   break;}
   if(r&&r.atBottom&&step>1)break;
   await new Promise(x=>setTimeout(x,150));
  }
@@ -990,7 +1066,7 @@ const CLICK_CHAT_BTN=`(()=>{try{
  if(el){el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();return {ok:true,text:norm(el.innerText||label(el)),click:{x:r.left+r.width/2,y:r.top+r.height/2}}}
  return {ok:false,candidates:els.length};
 }catch(e){return {ok:false,error:String(e&&e.message||e)}}})()`;
-async function verifyChatOpened(view,group,onStatus){
+async function verifyChatOpened(view,group,onStatus,maxIter){
  const norm=x=>String(x||'').toLowerCase().replace(/\s+/g,' ').trim();
  const stripDots=x=>x.replace(/[…\.]+$/,'').trim();
  const t=norm(group),tBare=stripDots(t);
@@ -998,9 +1074,9 @@ async function verifyChatOpened(view,group,onStatus){
   const lines=String(h||'').split('\n').map(norm).filter(Boolean);
   return lines.some(l=>l===t||stripDots(l)===tBare||(stripDots(l)!==l&&stripDots(l).length>=10&&tBare.startsWith(stripDots(l)))||(tBare!==t&&tBare.length>=10&&l.startsWith(tBare)));
  };
- let last=null,wrongLogged=false;
- for(let i=0;i<16;i++){
-  await new Promise(r=>setTimeout(r,550));
+ let last=null,wrongLogged=false,chatBtnTried=false;
+ for(let i=0;i<(maxIter||16);i++){
+  await new Promise(r=>setTimeout(r,380));
   try{last=await view.executeJavaScript(chatDiagScript(group),true);}catch(e){continue;}
   const match=headerMatch(last&&last.header);
   const hasChat=!!(last&&(last.composer||last.candidates>0||last.nodes>0||(last.messages&&last.messages.length>0)||/thành viên|thanh vien/.test(String(last.header||''))));
@@ -1008,9 +1084,13 @@ async function verifyChatOpened(view,group,onStatus){
    diagLog('Xác minh khung chat: ĐÃ MỞ ĐÚNG nhóm "'+group+'" | '+diagSummary(last));
    return {ok:true,diag:last};
   }
+  if(!chatBtnTried&&i>=2){
+   // Panel thong tin nhom/menu ... co nut mo tro chuyen: bam du tieu de khung
+   // chua khop ten nhom (goi loi v0.5.25 tieu de chi thay panel Danh ba).
+   chatBtnTried=true;
+   try{const c=await view.executeJavaScript(CLICK_CHAT_BTN,true);if(c&&c.ok){await realClick(view,c.click);diagLog('Thấy nút mở trò chuyện ('+(c.text||'Nhắn tin')+') @'+Math.round(c.click.x)+','+Math.round(c.click.y)+', đã bấm, đang chờ khung chat đúng nhóm…');}}catch(e){}
+  }
   if(match&&!hasChat){
-   // Dang o panel thong tin nhom dung ten: bam nut Nhắn tin/Gửi tin nhắn
-   try{const c=await view.executeJavaScript(CLICK_CHAT_BTN,true);if(c&&c.ok){await realClick(view,c.click);diagLog('Đang ở thông tin nhóm "'+group+'", đã bấm nút mở trò chuyện ('+(c.text||'Nhắn tin')+'), đang chờ khung chat…');}}catch(e){}
   }else if(!match&&last&&last.header&&last.composer&&!wrongLogged){
    wrongLogged=true;
    diagLog('Xác minh khung chat: khung đang mở KHÔNG phải nhóm "'+group+'" (tiêu đề đang thấy: '+String(last.header).split('\n')[0]+'), tiếp tục chờ/không đọc nhầm nhóm khác.');
@@ -1168,7 +1248,7 @@ async function getNickView(onStatus){
 async function scrapeContacts(kind,onStatus,onProgress){
  // kind: 'groups' | 'friends' - doc tu Danh ba, du toan bo, khong tron chat le vao nhom
  const sel=selectedCampaignNick();
- const cacheKey=sel?kind+'-strict2|'+sel.p.id+'|'+sel.a.id:null;
+ const cacheKey=sel?kind+'-strict3|'+sel.p.id+'|'+sel.a.id:null;
  if(cacheKey&&loadCache.contacts.has(cacheKey)){
   const c=loadCache.contacts.get(cacheKey);
   if(onStatus)onStatus('Đã có danh sách tải trong phiên này của nick '+c.nick.name+' ('+c.items.length+(kind==='groups'?' nhóm':' bạn bè')+') — dùng lại ngay, không tải lại từ đầu.');
@@ -1208,9 +1288,9 @@ async function scrapeContacts(kind,onStatus,onProgress){
    if(onProgress&&(grew||step===0))onProgress([...seen.values()]);
    if(onStatus&&(grew||step%5===0))onStatus('Đang đọc '+(kind==='groups'?'Danh sách nhóm':'Danh sách bạn bè')+' của nick '+ctx.nick.name+': đã thấy '+seen.size+(kind==='groups'?' nhóm':' bạn bè')+' · bước cuộn '+(step+1)+' · '+Math.round((Date.now()-loadT0)/1000)+' giây'+(res.scrollHeight?' · cuộn '+Math.min(100,Math.round(100*(res.scrollTop+(res.clientHeight||0))/Math.max(1,res.scrollHeight)))+'%':'')+'…');
    if(!grew)stall++;else stall=0;
-   if(res.atBottom&&stall>=1&&step>0){diagLog('Đã cuộn tới cuối danh sách và không còn mục mới (bước '+(step+1)+', '+seen.size+' mục, '+Math.round((Date.now()-loadT0)/1000)+' giây) — dừng sớm.');break;}
-   if(stall>=2){diagLog('Không còn mục mới sau 2 bước cuộn liên tiếp (bước '+(step+1)+', '+seen.size+' mục) — dừng sớm thay vì cuộn tiếp vô ích.');break;}
-   await new Promise(r=>setTimeout(r,35));
+   if(res.atBottom&&stall>=2&&step>0){diagLog('Đã cuộn tới cuối danh sách và không còn mục mới (bước '+(step+1)+', '+seen.size+' mục, '+Math.round((Date.now()-loadT0)/1000)+' giây) — dừng sớm.');break;}
+   if(stall>=4){diagLog('Không còn mục mới sau 4 bước cuộn liên tiếp (bước '+(step+1)+', '+seen.size+' mục) — dừng sớm thay vì cuộn tiếp vô ích.');break;}
+   await new Promise(r=>setTimeout(r,90));
   }
   const items=[...seen.values()];
   diagLog('Đọc xong '+(kind==='groups'?'Danh sách nhóm':'Danh sách bạn bè')+': '+items.length+' mục trong '+Math.round((Date.now()-loadT0)/1000)+' giây (đã lưu cache phiên, bấm lại dùng ngay).');

@@ -1,6 +1,6 @@
 {
-  "version": "0.5.25",
+  "version": "0.5.26",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "65d6cd72640da36fe9b64893a4e71d321e287dbed9c7ab314e9174b3cd1aecc9",
-  "notes": "Sua loi cu tai dien: Danh sach nhom lan chat le. Chi lay tu Danh ba -> Nhom va cong dong da xac minh panel, moi dong phai co bieu tuong nhom + so thanh vien, khong du phong hoi thoai, khong vao duoc panel thi bao loi + Dong goi loi."
+  "appAsarSha256": "987c07bcac8fec77687f3b24cf56b8dc476557d823efa97e0436ae04a82322ec",
+  "notes": "Sua goi loi v0.5.25: bam dong nhom khong mo khung chat. Bam nhieu diem ten nhom/giua dong/menu ...->Nhan tin/avatar + nhap dup, ghi toa do/phan tu trung vao chan doan, tim kiem toan cuc o Tin nhan thay vi loc trong Danh ba, tai nhom cuon ky hon khong dung o 10/132."
 }
