@@ -443,6 +443,11 @@ function tickScheduler(){
  }
  if(changed){saveCampaigns();renderCampaigns();if(currentQueue)renderQueue()}
  // Cap nhat dem nguoc tai cho, khong ve lai ca danh sach moi giay (tranh nhay cuon).
+ document.querySelectorAll('[data-ready-since]').forEach(el=>{
+  const sec=Math.max(0,Math.floor((Date.now()-Date.parse(el.dataset.readySince))/1000));
+  const txt=sec<60?sec+' giây':Math.floor(sec/60)+' phút '+(sec%60)+' giây';
+  el.textContent='(đã chờ bạn xử lý '+txt+')';
+ });
  document.querySelectorAll('[data-next-countdown]').forEach(el=>{
   const c=campaigns.find(x=>x.id===el.dataset.nextCountdown);if(!c||!c.nextActionAt)return;
   const sec=Math.max(0,Math.ceil((Date.parse(c.nextActionAt)-Date.now())/1000));
@@ -501,11 +506,11 @@ function runCampaigns(ids,silent=false,mode='today'){
 function runImmediateCampaigns(ids){return runCampaigns(ids,false,'immediate')}
 function campaignResultsHtml(c){
  const pr=campaignProgress(c),total=c.tasks.length||1,pct=Math.round((pr.done+pr.failed+pr.skipped)/total*100);
- const rows=c.tasks.map((t,i)=>`<tr class="${t.status==='ready'?'taskReady':''}"><td>${i+1}</td><td>${esc(t.target)}</td><td>${esc(t.nick||'')}</td><td>Mẫu ${(t.contentIndex??0)+1}</td><td>${TASK_STATUS_LABEL[t.status]||esc(t.status)}</td><td>${t.finishedAt?esc(new Date(t.finishedAt).toLocaleString('vi-VN')):'—'}</td><td>${t.error?esc(t.error):'—'}</td><td>${(t.status==='ready'||t.status==='waiting')?`<button class="secondary" data-task-done="${c.id}|${i}">✅ Xong</button> <button class="secondary" data-task-fail="${c.id}|${i}">❌ Báo lỗi</button> <button class="secondary" data-task-skip="${c.id}|${i}">⏭ Bỏ qua</button>`:''}</td></tr>`).join('');
+ const rows=c.tasks.map((t,i)=>`<tr class="${t.status==='ready'?'taskReady':''}"><td>${i+1}</td><td>${esc(t.target)}</td><td>${esc(t.nick||'')}</td><td>Mẫu ${(t.contentIndex??0)+1}</td><td>${TASK_STATUS_LABEL[t.status]||esc(t.status)}${t.status==='ready'&&t.readyAt?'<br><span class="muted" data-ready-since="'+esc(t.readyAt)+'">đang chờ bạn xử lý</span>':''}</td><td>${t.finishedAt?esc(new Date(t.finishedAt).toLocaleString('vi-VN')):'—'}</td><td>${t.error?esc(t.error):'—'}</td><td>${t.status==='ready'?`<button data-task-open="${c.id}|${i}" style="font-weight:bold">🔎 Mở đúng người / khung chat</button> `:''}${(t.status==='ready'||t.status==='waiting')?`<button class="secondary" data-task-done="${c.id}|${i}">✅ Xong</button> <button class="secondary" data-task-fail="${c.id}|${i}">❌ Báo lỗi</button> <button class="secondary" data-task-skip="${c.id}|${i}">⏭ Bỏ qua</button>`:''}</td></tr>`).join('');
  const hist=(c.history||[]).slice(-8).reverse().map(h=>`<li>${h.at?esc(new Date(h.at).toLocaleString('vi-VN')):esc(h.date||'')} — ${esc(h.note||'')}</li>`).join('');
  const readyTask=c.tasks.find(t=>t.status==='ready');
  return `<div class="campResults"><b>📊 Kết quả — đã xử lý ${pr.done+pr.failed+pr.skipped}/${c.tasks.length} (${pct}%)</b>
- ${readyTask?'<div class="readyBanner">🟢 Việc đến hạn sẵn sàng xử lý thủ công: '+esc(readyTask.target)+' — xử lý xong bấm ✅ Xong (hoặc ❌ Báo lỗi kèm lý do / ⏭ Bỏ qua), việc tiếp theo tự đến hạn sau giãn cách giây. Chưa tự gửi/kết bạn/mời thật.</div>':''}
+ ${readyTask?'<div class="readyBanner">⏸ ĐANG CHỜ BẠN xử lý thủ công: <b>'+esc(readyTask.target)+'</b>'+(readyTask.readyAt?' <span data-ready-since="'+esc(readyTask.readyAt)+'"></span>':'')+'<br><span style="font-weight:normal">Việc này <b>không tự chạy</b> — app không tự gửi/kết bạn/mời hàng loạt thật. Bấm <b>🔎 Mở đúng người / khung chat</b> để app mở đúng khung chat của người này trong phiên Zalo Web của nick, bạn xử lý một chạm rồi đánh dấu ✅ Xong / ❌ Báo lỗi / ⏭ Bỏ qua ngay trên thanh nổi; việc tiếp theo tự đến hạn sau giãn cách giây (đếm ngược hiện tại chỗ).</span><br><button data-task-open="'+c.id+'|'+c.tasks.indexOf(readyTask)+'" style="font-weight:bold;margin-top:6px">🔎 Mở đúng người / khung chat</button></div>':''}
  ${c.status==='running'&&!readyTask&&pr.waiting&&c.nextActionAt?'<p class="muted" data-next-countdown="'+c.id+'">Hành động tiếp theo: '+esc(new Date(c.nextActionAt).toLocaleString('vi-VN'))+'</p>':''}
  ${c.status==='running'&&!readyTask&&pr.waiting&&(c.dailyDone||0)>=(c.dailyLimit||50)?'<p style="color:#991b1b"><b>Đã đạt giới hạn ngày '+c.dailyDone+'/'+c.dailyLimit+' — việc còn lại chờ ngày mới.</b></p>':''}
  <div class="campBar"><i style="width:${pct}%"></i></div>
@@ -538,6 +543,67 @@ function campaignDetailHtml(c){
     <label>Giãn cách hành động (giây)<span>từ <input type="number" min="30" style="width:70px" data-rest-min="${c.id}" value="${c.restMinSeconds}"> đến <input type="number" min="30" style="width:70px" data-rest-max="${c.id}" value="${c.restMaxSeconds}"></span></label>
    </div></details>
  </div>`;
+}
+function markCampaignTask(id,idx,status,error){
+ const c=campaigns.find(x=>x.id===id);if(!c)return;const t=c.tasks[+idx];if(!t)return;
+ t.status=status;t.error=error||'';t.finishedAt=new Date().toISOString();
+ if(status==='done')c.dailyDone=(c.dailyDone||0)+1;
+ if(!c.tasks.some(x=>x.status==='waiting'||x.status==='ready')){c.status='done';c.runMode='';c.nextActionAt='';}
+ else scheduleNextAfterMark(c);
+ c.history.push({date:todayKey(),at:t.finishedAt,note:(TASK_STATUS_LABEL[status]||status)+' — '+t.target+(error?': '+error:'')});
+ c.updatedAt=t.finishedAt;selectedCampaignId=id;saveCampaigns();renderCampaigns();
+ if(currentQueue&&currentQueue.id===id){currentQueue=c;renderQueue();}
+ closeManualBar();
+}
+let manualCtx=null;
+function closeManualBar(){
+ const bar=$('manualTaskBar');if(bar)bar.remove();
+ if(manualCtx){try{manualCtx.cleanup()}catch(e){}manualCtx=null;}
+}
+async function openTaskChat(id,idx){
+ const c=campaigns.find(x=>x.id===id);if(!c)return;const t=c.tasks[+idx];if(!t)return;
+ closeManualBar();
+ const rows=proxies.flatMap(p=>p.accounts.map(a=>({p,a})));
+ const sel=rows.find(r=>(c.nickIds||[]).includes(r.a.id))||rows.find(r=>r.a.name===t.nick)||rows.find(r=>r.a.logged)||null;
+ const statusEl=$('campaignSummary');
+ const say=m=>{if(statusEl)statusEl.textContent=m;diagLog(m);};
+ try{
+  say('Đang mở đúng khung chat của '+t.target+' trong phiên Zalo Web của nick '+(sel?sel.a.name:'')+'…');
+  const ctx=await getNickView(say,sel);manualCtx=ctx;
+  await gotoMessages(ctx.view,say);
+  let opened=false;
+  for(let attempt=0;attempt<3&&!opened;attempt++){
+   let sr=null;try{sr=await ctx.view.executeJavaScript(searchGroupScript(t.target),true);}catch(e){}
+   if(sr&&sr.expand){await realClick(ctx.view,sr.click);await new Promise(r=>setTimeout(r,800));continue;}
+   for(let step=0;step<10;step++){
+    await new Promise(r=>setTimeout(r,600));
+    let r=null;try{r=await ctx.view.executeJavaScript(findGroupScript(t.target,false),true);}catch(e){}
+    if(r&&r.ok){opened=await tryGroupClickPoints(ctx.view,t.target,r,'Mở đúng người xử lý thủ công',say);break;}
+   }
+  }
+  try{await ctx.view.executeJavaScript(CLEAR_SEARCH,true);}catch(e){}
+  foregroundOverlay(ctx.view);
+  const template=(t.contentTemplate||c.contents[(t.contentIndex||0)%c.contents.length]||'').replaceAll('{name}',t.target).replaceAll('{full_name}',t.target);
+  const bar=document.createElement('div');bar.id='manualTaskBar';
+  bar.style.cssText='position:fixed;left:12px;bottom:12px;z-index:1000;background:#062b55;color:white;border-radius:12px;padding:12px 14px;max-width:min(560px,calc(100vw - 24px));box-shadow:0 8px 32px rgba(0,0,0,.4)';
+  bar.innerHTML='<b>'+(opened?'✅ Đã mở đúng khung chat: ':'⚠ Chưa mở được đúng khung chat: ')+esc(t.target)+'</b><br><span style="font-size:13px">'+(opened?'Bạn xử lý trực tiếp trong khung Zalo bên phải (gửi tin/kết bạn/mời theo dự án), xong đánh dấu ngay tại đây. App không tự gửi thay bạn.':'App đã tìm kiếm tên này trong phiên web nhưng chưa xác minh được khung chat đúng người — bạn tìm/chọn đúng người trong khung Zalo bên phải, xử lý xong đánh dấu tại đây.')+'</span>'
+   +(template?'<div style="background:rgba(255,255,255,.12);border-radius:8px;padding:8px;margin:8px 0;font-size:13px;white-space:pre-wrap">'+esc(template)+'</div>':'')
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap">'
+   +(template?'<button id="manualCopyBtn" class="secondary">📋 Sao chép mẫu tin</button>':'')
+   +'<button id="manualDoneBtn">✅ Xong</button><button id="manualFailBtn" class="secondary">❌ Báo lỗi</button><button id="manualSkipBtn" class="secondary">⏭ Bỏ qua</button><button id="manualCloseBtn" class="secondary">✕ Đóng khung (việc vẫn chờ)</button></div>'
+   +'<div id="manualNextInfo" style="font-size:12px;margin-top:6px;opacity:.9">Đánh dấu xong, việc tiếp theo đến hạn sau giãn cách '+(c.restMinSeconds||30)+'–'+(c.restMaxSeconds||60)+' giây, đếm ngược hiện trong chi tiết chiến dịch.</div>';
+  document.body.appendChild(bar);
+  const copyBtn=$('manualCopyBtn');if(copyBtn)copyBtn.onclick=async()=>{try{await navigator.clipboard.writeText(template);copyBtn.textContent='✅ Đã sao chép mẫu tin';}catch(e){copyBtn.textContent='Không sao chép được, tự chép mẫu ở trên';}};
+  $('manualDoneBtn').onclick=()=>markCampaignTask(id,idx,'done','');
+  $('manualFailBtn').onclick=()=>{const reason=prompt('Lý do lỗi cho hành động này:','');if(reason===null)return;markCampaignTask(id,idx,'failed',reason.trim()||'Lỗi chưa ghi lý do');};
+  $('manualSkipBtn').onclick=()=>markCampaignTask(id,idx,'skipped','Bỏ qua thủ công');
+  $('manualCloseBtn').onclick=()=>{closeManualBar();say('Đã đóng khung chat, việc của '+t.target+' vẫn đang chờ bạn xử lý thủ công trong chi tiết chiến dịch.');};
+  diagLog('Mở đúng người xử lý thủ công "'+t.target+'" (nick '+ctx.nick.name+'): '+(opened?'đã xác minh đúng khung chat':'chưa xác minh được khung chat đúng người, đã hiện khung Zalo để bạn chọn đúng người')+'. Việc vẫn chờ bạn đánh dấu Xong/Lỗi/Bỏ qua, app không tự gửi/kết bạn/mời.');
+ }catch(e){
+  closeManualBar();
+  alert('Chưa mở được khung chat của '+t.target+': '+e.message);
+  diagLog('Mở đúng người xử lý thủ công thất bại: '+e.message);
+ }
 }
 function renderCampaigns(){
  const el=$('campaignList');if(!el)return;
@@ -575,13 +641,8 @@ function renderCampaigns(){
  document.querySelectorAll('[data-close-detail]').forEach(b=>b.onclick=()=>{selectedCampaignId=null;renderCampaigns()});
  document.querySelectorAll('[data-run-campaign]').forEach(b=>b.onclick=()=>runCampaigns([b.dataset.runCampaign]));
  document.querySelectorAll('[data-run-immediate-campaign]').forEach(b=>b.onclick=()=>runImmediateCampaigns([b.dataset.runImmediateCampaign]));
- const markTask=(key,status,error)=>{const [id,idx]=key.split('|');const c=campaigns.find(x=>x.id===id);if(!c)return;const t=c.tasks[+idx];if(!t)return;
-  t.status=status;t.error=error||'';t.finishedAt=new Date().toISOString();
-  if(status==='done')c.dailyDone=(c.dailyDone||0)+1;
-  if(!c.tasks.some(x=>x.status==='waiting'||x.status==='ready')){c.status='done';c.runMode='';c.nextActionAt='';}
-  else scheduleNextAfterMark(c);
-  c.history.push({date:todayKey(),at:t.finishedAt,note:(TASK_STATUS_LABEL[status]||status)+' — '+t.target+(error?': '+error:'')});
-  c.updatedAt=t.finishedAt;selectedCampaignId=id;saveCampaigns();renderCampaigns();if(currentQueue&&currentQueue.id===id){currentQueue=c;renderQueue();}};
+ const markTask=(key,status,error)=>{const [id,idx]=key.split('|');markCampaignTask(id,+idx,status,error);};
+ document.querySelectorAll('[data-task-open]').forEach(b=>b.onclick=()=>{const [id,idx]=b.dataset.taskOpen.split('|');openTaskChat(id,+idx);});
  document.querySelectorAll('[data-task-done]').forEach(b=>b.onclick=()=>markTask(b.dataset.taskDone,'done',''));
  document.querySelectorAll('[data-task-skip]').forEach(b=>b.onclick=()=>markTask(b.dataset.taskSkip,'skipped','Bỏ qua thủ công'));
  document.querySelectorAll('[data-task-fail]').forEach(b=>b.onclick=()=>{const reason=prompt('Lý do lỗi cho hành động này (vd: nick bị hạn chế, người này đã chặn, Zalo hiện Kiểm tra bảo mật):','');if(reason===null)return;markTask(b.dataset.taskFail,'failed',reason.trim()||'Lỗi chưa ghi lý do')});
@@ -1559,9 +1620,9 @@ async function waitSecurityCheck(view,onStatus,shouldStop){
  backgroundOverlay(view);
  return 'timeout';
 }
-async function getNickView(onStatus){
+async function getNickView(onStatus,nickSel){
  const say=m=>{if(onStatus)onStatus(m)};
- const sel=selectedCampaignNick();
+ const sel=nickSel||selectedCampaignNick();
  if(!sel)throw new Error('Bước chọn nick: chưa có nick nào. Vào mục 1 thêm proxy/nick và đăng nhập trước.');
  const {p,a}=sel;
  if(p.username&&!hasSessionPassword(p))throw new Error('Bước mật khẩu proxy: chưa có mật khẩu proxy đã lưu cho "'+p.name+'". Vào mục 1 bấm Đăng nhập trong app, nhập mật khẩu một lần (app lưu mã hóa) rồi quay lại tải dữ liệu.');
