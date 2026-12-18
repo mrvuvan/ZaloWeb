@@ -1,6 +1,6 @@
 {
-  "version": "0.5.27",
+  "version": "0.5.28",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "85644bb02f4e1cde699d891a6a429ef5cce492787d064fa8131003beb8f97974",
-  "notes": "Chuyen sau danh sach ao 132 nhom: quet vi tri theo tong ky vong, khong cache thieu, trung ten khong gop; mo nhom lam moi rect + bam du phong dung phan tu dong (goi loi v0.5.26 chi tai 10/132)."
+  "appAsarSha256": "7348f92f2f92fff213aa16db9ee4a1037d67180c5489cb24ec27806fb41ad0b1",
+  "notes": "Hien thi danh sach nhom day du (du/thieu X/Y, hien thi khop loc/tong, da chon, tim khong dau, tich chon khong mat khi loc) + loai mention @ten/hashtag khoi thanh vien tuong tac, chi giu nguoi gui that (kiem thu that v0.5.27)."
 }

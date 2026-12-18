@@ -75,8 +75,9 @@
 <div><input id="nickPhoneFilter" placeholder="Tìm SĐT"> <input id="nickNameFilter" placeholder="Tìm tên nick"> <label><input id="splitAccounts" type="checkbox" checked> Các nick tham gia quay vòng (chia đều)</label></div>
 <div id="campaignNicks"></div></div>
 <p id="loadStatus" class="muted" style="white-space:pre-wrap"></p><details id="loadDiagWrap" hidden><summary>Chẩn đoán tải dữ liệu (kẹt bước nào, khung chat đang thấy gì)</summary><pre id="loadDiag" style="white-space:pre-wrap;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;max-height:260px;overflow:auto;font-size:12px"></pre><button type="button" class="secondary" id="copyDiagBtn">Sao chép chẩn đoán gửi Muse</button> <button type="button" id="packDiagBtn">Đóng gói lỗi gửi Muse</button> <span id="copyDiagStatus" class="muted"></span></details><div class="pane" id="groupPane" style="margin-top:14px" hidden><h3 id="groupPaneTitle">Danh sách nhóm</h3>
-<div><input id="groupFilter" placeholder="Tìm tên nhóm"> <button id="groupSearchBtn" class="secondary">Tìm kiếm</button> <label><input type="checkbox" id="selectAllGroups"> Chọn tất cả</label> <button id="loadMembersBtn" style="float:right">Tải thành viên tương tác</button></div>
-<div id="groupList" class="targetList">Bấm nút tải ở khối nick để nạp nhóm.</div></div>
+<div><input id="groupFilter" placeholder="Tìm tên nhóm (không cần dấu)" style="width:34%"> <button id="groupSearchBtn" class="secondary">Tìm kiếm</button> <button id="groupClearFilter" class="secondary">Xóa lọc</button> <label><input type="checkbox" id="selectAllGroups"> <span id="selectAllGroupsLabel">Chọn tất cả</span></label> <button id="loadMembersBtn" style="float:right">Tải thành viên tương tác</button></div>
+<p id="groupSummary" class="muted" style="margin:8px 0">Chưa tải nhóm. Bấm nút tải ở khối nick để nạp nhóm.</p>
+<div id="groupList" class="targetList" style="max-height:540px">Bấm nút tải ở khối nick để nạp nhóm.</div></div>
 <div class="pane" id="rightPane" style="margin-top:14px"><h3 id="targetLabel">Đối tượng</h3>
 <div id="importBox"><textarea id="campaignTargets" rows="4" style="width:94%" placeholder="Nhập/import danh sách, mỗi dòng một mục"></textarea></div>
 <p class="muted" id="interactionNote" hidden>Mặc định lấy <b>tất cả thành viên đã tương tác</b> trong nhóm đã chọn — không lọc theo số lần/từ khóa/ngày/vai trò. Chỉ cần tìm tên hoặc Chọn tất cả rồi Thêm vào chiến dịch.</p>
@@ -457,6 +458,7 @@ function renderProjects(){
  document.querySelectorAll('[data-project]').forEach(b=>b.onclick=()=>{const [section,id]=b.dataset.project.split(':');openProject(section,id)});
 }
 let loadedTargets=[],loadedGroups=[],selectedTargets=new Map(),targetPage=1;
+let checkedGroups=new Set(),groupLoadInfo=null; // tich chon nhom giu qua loc/ve lai (v0.5.28: loc an dong da tich thi khong mat chon)
 function projectKind(){
  if(!currentProject)return'generic';
  if(currentProject.id==='friend-invite')return'friend-invite';
@@ -477,7 +479,7 @@ function openProject(section,id){
  $('projectTitle').textContent=(section==='friends'?'3. Bạn bè':'4. Nhóm')+' — '+currentProject.name+' — Tạo mới';
  $('projectDesc').textContent=currentProject.desc+(currentProject.main?'':' (dự án đề xuất thêm dựa trên tool gốc)');
  $('campaignName').value=currentProject.name+' '+new Date().toLocaleDateString('vi-VN');
- loadedTargets=[];loadedGroups=[];selectedTargets=new Map();targetPage=1;
+ loadedTargets=[];loadedGroups=[];selectedTargets=new Map();targetPage=1;checkedGroups=new Set();groupLoadInfo=null;
  $('campaignTargets').value='';$('targetFilter').value='';$('groupFilter').value='';
  const kind=projectKind();
  $('memberSourceNote').innerHTML=kind==='member'?'<h3>Nguồn thành viên</h3><p class="muted">Tải thành viên tương tác của nhóm nick đã tham gia: chọn nick → Tải nhóm → chọn nhóm → Tải thành viên tương tác.</p>':'';
@@ -551,14 +553,32 @@ function renderSelectedPanel(){
  bindRemoveTagChips($('selectedPanel'));refreshTagSelects();
  document.querySelectorAll('[data-remove-selected]').forEach(b=>b.onclick=()=>{selectedTargets.delete(b.dataset.removeSelected);renderTargetList();renderSelectedPanel()});
 }
+function foldText(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');}
 function renderGroupList(){
- const q=($('groupFilter').value||'').toLowerCase();
- const checked=new Set([...document.querySelectorAll('[data-group-check]:checked')].map(x=>x.dataset.groupCheck));
- const rows=loadedGroups.filter(g=>!q||g.name.toLowerCase().includes(q));
- $('groupList').innerHTML=rows.length?'<table><tr><th></th><th>Tên nhóm</th><th>Nhóm của</th><th>Phân loại</th></tr>'+rows.map(g=>`<tr><td><input type="checkbox" data-group-check="${esc(g.name)}" ${checked.has(g.name)?'checked':''}></td><td>${esc(g.name)} <span class="badge">${g.members} thành viên</span></td><td>${esc(g.owner)}</td><td>${esc(g.category)}</td></tr>`).join('')+'</table>':'Bấm nút tải ở khối nick để nạp nhóm.';
+ const q=foldText(($('groupFilter').value||'').trim());
+ const rows=loadedGroups.filter(g=>!q||foldText(g.name).includes(q)||foldText(g.owner).includes(q)||String(g.members).includes(q));
+ const info=groupLoadInfo||{};
+ const total=loadedGroups.length,expected=info.expected||0;
+ const state=!total?'Chưa tải nhóm. Bấm nút tải ở khối nick để nạp nhóm.':
+  (expected?(total>=expected?'✅ Đủ '+total+'/'+expected+' nhóm':'⚠ Thiếu: đã tải '+total+'/'+expected+' nhóm — bấm Tải nhóm lại để quét lại'):'Đã tải '+total+' nhóm');
+ const sum=$('groupSummary');
+ if(sum)sum.innerHTML=esc(state)+(info.nick?' · nick '+esc(info.nick):'')+(info.loadedAt?' · lúc '+esc(info.loadedAt):'')+' · đang hiển thị <b>'+rows.length+'</b>'+(q?' khớp lọc':'')+'/'+total+' · đã chọn <b>'+checkedGroups.size+'</b> nhóm'+(checkedGroups.size?' ('+esc([...checkedGroups].slice(0,3).join(', '))+(checkedGroups.size>3?', …':'')+')':'');
+ const selAll=$('selectAllGroups'),selLabel=$('selectAllGroupsLabel');
+ if(selAll){const n=rows.filter(g=>checkedGroups.has(g.name)).length;selAll.checked=rows.length>0&&n===rows.length;selAll.indeterminate=n>0&&n<rows.length;}
+ if(selLabel)selLabel.textContent=q?'Chọn tất cả ('+rows.length+' khớp lọc)':'Chọn tất cả ('+rows.length+')';
+ if(!total){$('groupList').innerHTML='Bấm nút tải ở khối nick để nạp nhóm.';return;}
+ if(!rows.length){$('groupList').innerHTML='Không có nhóm nào khớp bộ lọc "'+esc($('groupFilter').value)+'". Bấm <b>Xóa lọc</b> để xem đủ '+total+' nhóm đã tải.';return;}
+ $('groupList').innerHTML='<table><tr><th style="width:34px">Chọn</th><th style="width:44px">STT</th><th>Tên nhóm</th><th style="width:150px">Số thành viên</th><th>Nhóm của</th><th>Phân loại</th></tr>'+
+  rows.map((g,i)=>{const on=checkedGroups.has(g.name);const mem=(g.members===undefined||g.members===null||g.members===''||g.members==='—')?'<span class="muted">— chưa hiện số</span>':'<span class="badge">'+esc(g.members)+' thành viên</span>';
+   return `<tr${on?' style="background:#e8f2ff"':''}><td><input type="checkbox" data-group-check="${esc(g.name)}" ${on?'checked':''} style="width:18px;height:18px"></td><td>${i+1}</td><td style="word-break:break-word"><b>${esc(g.name)}</b></td><td>${mem}</td><td>${esc(g.owner||'—')}</td><td>${esc(g.category||'—')}</td></tr>`;}).join('')+'</table>';
+ document.querySelectorAll('[data-group-check]').forEach(x=>x.onchange=()=>{if(x.checked)checkedGroups.add(x.dataset.groupCheck);else checkedGroups.delete(x.dataset.groupCheck);renderGroupList();});
 }
 $('groupFilter').oninput=renderGroupList;$('groupSearchBtn').onclick=renderGroupList;
-$('selectAllGroups').onchange=e=>document.querySelectorAll('[data-group-check]').forEach(x=>x.checked=e.target.checked);
+$('groupClearFilter').onclick=()=>{$('groupFilter').value='';renderGroupList();};
+$('selectAllGroups').onchange=e=>{const q=foldText(($('groupFilter').value||'').trim());
+ loadedGroups.filter(g=>!q||foldText(g.name).includes(q)||foldText(g.owner).includes(q)||String(g.members).includes(q))
+  .forEach(g=>{if(e.target.checked)checkedGroups.add(g.name);else checkedGroups.delete(g.name);});
+ renderGroupList();};
 
 // ===== Tai du lieu that tu phien nick da dang nhap (doc giao dien Zalo Web trong webview) =====
 // Nguon tham khao 18/12/2026: huong dan Zalo Web (ViettelStore/CellphoneS) - toan bo nhom da tham gia
@@ -626,7 +646,7 @@ function zipStore(files){
 }
 async function packErrorBundle(){
  const version=($('version')&&$('version').textContent)||'chua ro';
- const chosen=[...document.querySelectorAll('[data-group-check]:checked')].map(x=>x.dataset.groupCheck);
+ const chosen=checkedGroups.size?[...checkedGroups]:[...document.querySelectorAll('[data-group-check]:checked')].map(x=>x.dataset.groupCheck);
  const info=[
   'ZaloWeb - Goi loi gui Muse',
   'Thoi gian: '+new Date().toLocaleString('vi-VN'),
@@ -1063,10 +1083,11 @@ function memberStepScript(scrollUp,groupName){
   return {t,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
  if(headerCands.length)header=headerCands[0].t;
  const composer=!![...document.querySelectorAll('textarea,[contenteditable="true"],input,[role="textbox"]')].find(el=>{const r=el.getBoundingClientRect();const ph=(el.placeholder||'')+' '+((el.getAttribute&&(el.getAttribute('aria-label')||el.getAttribute('data-placeholder')))||'');return r.left>=paneLeft-20&&r.top>H*0.45&&r.width>100&&!/tìm kiếm|tim kiem|search/i.test(ph);});
- const push=(name,text,how)=>{name=String(name||'').replace(/\\s+/g,' ').trim();if(!name||name.length<2||name.length>48||bad.test(name))return;if(/^\\d{1,2}:\\d{2}/.test(name)||/^\\d+$/.test(name))return;out.push({name,sig:name+'|'+String(text||'').slice(0,180),how});};
+ const push=(name,text,how)=>{name=String(name||'').replace(/\\s+/g,' ').trim();if(!name||name.length<2||name.length>48||bad.test(name))return;if(/^[@#]/.test(name)||name.includes('@'))return; /* mention @ten/hashtag trong noi dung tin khong phai nguoi gui */ if(/^\\d{1,2}:\\d{2}/.test(name)||/^\\d+$/.test(name))return;out.push({name,sig:name+'|'+String(text||'').slice(0,180),how});};
  const nodes=document.querySelectorAll('[class*="msg"],[class*="Msg"],[class*="message"],[class*="Message"],[class*="bubble"],[class*="chat-item"],[class*="ChatItem"],[class*="chatItem"]');
  nodes.forEach(n=>{const cls=String(n.className||'');if(/\\b(me|self|own|outgoing|mine|from-me)\\b/i.test(cls))return;const r=n.getBoundingClientRect();if(r.left<paneLeft-30||r.top<70||r.top>H-60)return;
-  const sender=n.querySelector('[class*="sender"],[class*="Sender"],[class*="author"],[class*="Author"],[class*="display-name"],[class*="sender-name"],[class*="name"]');
+  const sender=[...n.querySelectorAll('[class*="sender"],[class*="Sender"],[class*="author"],[class*="Author"],[class*="display-name"],[class*="sender-name"],[class*="member-name"],[class*="user-name"],[class~="name"]')]
+   .find(el=>!/mention|tagged|hashtag/i.test(String(el.className||''))&&!/^[@#]/.test((el.innerText||'').trim()));
   if(sender)push((sender.innerText||'').trim().split(/\\n+/)[0],n.innerText,'sender-class');});
  let els=[...document.querySelectorAll('div,li,section')].filter(el=>{const r=el.getBoundingClientRect();
   return r.left>=paneLeft-30&&r.top>=70&&r.top<H-50&&r.width>=150&&r.width<=Math.max(560,W-paneLeft+80)&&r.height>=24&&r.height<=420&&el.querySelector('img');});
@@ -1080,10 +1101,10 @@ function memberStepScript(scrollUp,groupName){
   if(lines.length&&sampleFirstLines.length<8)sampleFirstLines.push(lines[0].slice(0,40));
   const imgName=((img.getAttribute('title')||img.getAttribute('alt')||'').trim());
   if(imgName&&lines.length>=1&&imgName!==lines[0])push(imgName,lines.join(' '),'avatar-title');
-  else if(lines.length>=2&&lines[0].length<=48)push(lines[0],lines.slice(1).join(' '),'avatar-row');});
+  else if(lines.length>=2&&lines[0].length<=48&&!/^[@#]/.test(lines[0]))push(lines[0],lines.slice(1).join(' '),'avatar-row');});
  // Ten nguoi gui nam tren bong tin, khong nam cung hang avatar
  let nameEls=[...document.querySelectorAll('div,span')].filter(el=>{const r=el.getBoundingClientRect();const t=(el.innerText||'').trim();
-  return r.left>=paneLeft&&r.top>=80&&r.top<H-80&&r.height>=13&&r.height<=36&&r.width>=30&&r.width<=320&&t&&!t.includes('\\n')&&t.length>=2&&t.length<=48&&!bad.test(t);});
+  return r.left>=paneLeft&&r.top>=80&&r.top<H-80&&r.height>=13&&r.height<=36&&r.width>=30&&r.width<=320&&t&&!t.includes('\\n')&&t.length>=2&&t.length<=48&&!bad.test(t)&&!/^[@#]/.test(t)&&!/mention|tagged|hashtag/i.test(String(el.className||''));});
  nameEls=nameEls.filter(el=>!nameEls.some(o=>o!==el&&el.contains(o)));
  let nameAbove=0;
  nameEls.forEach(el=>{const t=(el.innerText||'').trim();const parent=el.parentElement;if(!parent)return;
@@ -1185,7 +1206,7 @@ function visibleMemberStepScript(group){
   const rows=els.filter(el=>!els.some(o=>o!==el&&el.contains(o)));
   const items=[];
   rows.forEach(el=>{const lines=(el.innerText||'').trim().split(/\\n+/).map(x=>x.trim()).filter(Boolean);const name=(lines[0]||'').replace(/\\s+/g,' ');
-   if(!name||name.length<2||name.length>60||bad.test(name)||name.toLowerCase()===target)return;
+   if(!name||name.length<2||name.length>60||bad.test(name)||name.toLowerCase()===target||/^[@#]/.test(name)||name.includes('@'))return;
    if(/^\\d[\\d\\.,]*\\s*(thành viên|members)$/i.test(name))return;
    const role=lines.slice(1).find(l=>/^(trưởng nhóm|phó nhóm|quản trị viên|thành viên)$/i.test(l))||'';
    items.push({name,role});});
@@ -1387,10 +1408,10 @@ $('loadDataBtn').onclick=async()=>{
   $('loadDataBtn').disabled=true;
   try{
    const selNick=selectedCampaignNick();
-   const applyGroups=(nick,items)=>{loadedGroups=items.map(g=>({name:g.name,members:g.members||'—',owner:nick.name,category:'Nhóm của nick (thật)'}));renderGroupList();};
+   const applyGroups=(nick,items,expected,complete)=>{loadedGroups=items.map(g=>({name:g.name,members:g.members||'—',owner:nick.name,category:'Nhóm của nick (thật)'}));groupLoadInfo={nick:nick.name,expected:expected||(groupLoadInfo&&groupLoadInfo.expected)||0,complete:complete,loadedAt:new Date().toLocaleTimeString('vi-VN')};renderGroupList();};
    if(kind!=='friend'){
     const {nick,items,expected,complete}=await scrapeContacts('groups',m=>status.textContent=m,items=>{if(selNick)applyGroups(selNick.a,items)});
-    applyGroups(nick,items);
+    applyGroups(nick,items,expected,complete);
     if(kind==='group-message'||kind==='group-leave')loadedTargets=loadedGroups.map(g=>({name:g.name,category:g.category,owner:g.owner,loadedAt:new Date().toLocaleDateString('vi-VN')}));
     if(kind==='friend-invite'){
      const f=await scrapeContacts('friends',m=>status.textContent=m);
@@ -1419,7 +1440,7 @@ $('loadMembersBtn').onclick=async()=>{
  if(!chosen.length){$('loadStatus').textContent='❌ Chưa chọn nhóm. Bấm Tải nhóm, tích chọn nhóm thật rồi bấm Tải thành viên tương tác.';return}
  $('loadMembersBtn').disabled=true;
  const sel=selectedCampaignNick();
- const cacheKey=sel?sel.p.id+'|'+sel.a.id+'|'+chosen.slice().sort().join('|'):null;
+ const cacheKey=sel?'members-nomention|'+sel.p.id+'|'+sel.a.id+'|'+chosen.slice().sort().join('|'):null; // khoa moi: cache cu co the chua mention @ten
  if(cacheKey&&loadCache.members.has(cacheKey)){
   loadedTargets=loadCache.members.get(cacheKey);
   $('loadStatus').textContent='Đã có '+loadedTargets.length+' thành viên tương tác tải trong phiên này — dùng lại ngay, không tải lại từ đầu.';
@@ -1438,12 +1459,14 @@ $('loadMembersBtn').onclick=async()=>{
     // Cap nhat so thanh vien tu tieu de nhom vua mo
     try{const h=await ctx.view.executeJavaScript(HEADER_COUNT,true);const g=loadedGroups.find(x=>x.name===group);if(h&&h.members&&g){g.members=h.members;renderGroupList();}}catch(e){}
     const visibleMembers=await loadVisibleGroupMembers(ctx.view,group,m=>$('loadStatus').textContent=m);
-    if(visibleMembers.length){loadedTargets=visibleMembers.map(m=>({name:m.name,interactions:0,group,category:'Thành viên hiển thị',owner:ctx.nick.name,role:m.role||''}));renderTargetList();}
+    if(visibleMembers.length){loadedTargets=visibleMembers.filter(m=>!/^[@#]/.test(String(m.name).trim())&&!String(m.name).includes('@')).map(m=>({name:m.name,interactions:0,group,category:'Thành viên hiển thị',owner:ctx.nick.name,role:m.role||''}));renderTargetList();}
     // Quay lai khung chat dung nhom de loc thanh vien da tuong tac
     const back=await verifyChatOpened(ctx.view,group,m=>$('loadStatus').textContent=m);
     if(!back.ok){const reopened=await openGroupInView(ctx.view,group,m=>$('loadStatus').textContent=m);if(!reopened&&!visibleMembers.length)throw new Error('Bước mở lại nhóm: đã thử danh sách thành viên hiển thị nhưng chưa quay lại được khung chat nhóm "'+group+'". Xem khung Chẩn đoán tải dữ liệu.');}
     const counts=new Map(),seenMsg=new Set();let stall=0,lastHeight=0,diag=null;
-    const absorb=res=>{(res.messages||[]).forEach(m=>{if(m.name===ctx.nick.name||m.name===group||seenMsg.has(m.sig))return;seenMsg.add(m.sig);counts.set(m.name,(counts.get(m.name)||0)+1);});
+    let mentionFiltered=0;
+    const absorb=res=>{(res.messages||[]).forEach(m=>{const nm=String(m.name||'').trim();if(/^[@#]/.test(nm)||nm.includes('@')){mentionFiltered++;return;} // mention @ten cua nguoi khac gan trong tin, khong phai nguoi gui
+     if(nm===ctx.nick.name||nm===group||seenMsg.has(m.sig))return;seenMsg.add(m.sig);counts.set(nm,(counts.get(nm)||0)+1);});
      loadedTargets=[...counts.entries()].map(([name,interactions])=>({name,interactions,group,category:'Thành viên tương tác',owner:ctx.nick.name})).sort((a,b)=>b.interactions-a.interactions);renderTargetList();};
     // Pha cho: doc chi doc (KHONG cuon) toi khi tin/nguoi gui hien, tranh cuon len dinh truoc khi tin tai
     for(let wait=0;wait<34&&!counts.size;wait++){
@@ -1471,7 +1494,7 @@ $('loadMembersBtn').onclick=async()=>{
      if(stall>=10)break;
      await new Promise(r=>setTimeout(r,heightChanged?420:180));
     }
-    diagLog('Đọc xong nhóm "'+group+'": '+counts.size+' thành viên đã tương tác'+(visibleMembers.length?' (lọc từ '+visibleMembers.length+' thành viên hiển thị đã tải trước)':'')+' | '+diagSummary(lastDiag));
+    diagLog('Đọc xong nhóm "'+group+'": '+counts.size+' thành viên đã tương tác (đã loại '+mentionFiltered+' mention @tên/hashtag lẫn trong nội dung tin, chỉ giữ người gửi thật)'+(visibleMembers.length?' (lọc từ '+visibleMembers.length+' thành viên hiển thị đã tải trước)':'')+' | '+diagSummary(lastDiag));
     counts.forEach((interactions,name)=>all.push({name,interactions,group,category:'Thành viên tương tác',owner:ctx.nick.name}));
    }
    const seen=new Map();
