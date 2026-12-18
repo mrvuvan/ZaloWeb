@@ -83,7 +83,7 @@
 <div id="groupList" class="targetList" style="max-height:540px">Bấm nút tải ở khối nick để nạp nhóm.</div></div>
 <div class="pane" id="rightPane" style="margin-top:14px"><h3 id="targetLabel">Đối tượng</h3>
 <div id="importBox"><textarea id="campaignTargets" rows="4" style="width:94%" placeholder="Nhập/import danh sách, mỗi dòng một mục"></textarea></div>
-<p class="muted" id="interactionNote" hidden>Mặc định lấy <b>tất cả thành viên đã tương tác</b> trong nhóm đã chọn. Muốn bỏ nhóm người nào thì tích <b>Loại trừ</b> ở dưới (ví dụ loại trừ Bạn bè, loại trừ Quản trị viên), rồi Chọn tất cả → Thêm vào chiến dịch. Quét tương tác chạy nền nạp toàn bộ lịch sử đọc được, hiện tiến độ, có nút Dừng quét giữ phần đã quét. <b>Popup “Kiểm tra bảo mật” là của Zalo</b> (không phải của app): Zalo hiện khi đăng nhập qua proxy/IP lạ hoặc thao tác nhiều để xác minh người thật; app sẽ tạm dừng quét, đưa khung Zalo ra trước để bạn tự xử lý trong phiên web, xong app tự quét tiếp — app không tự vượt kiểm tra bảo mật của Zalo.</p>
+<p class="muted" id="interactionNote" hidden>Mặc định lấy <b>tất cả thành viên đã tương tác</b> trong nhóm đã chọn. Muốn bỏ nhóm người nào thì tích <b>Loại trừ</b> ở dưới (ví dụ loại trừ Bạn bè, loại trừ Quản trị viên), rồi Chọn tất cả → Thêm vào chiến dịch. Quét tương tác chạy ngầm nạp toàn bộ lịch sử đọc được: khung Zalo ẩn không che giao diện, chỉ hiện tiến độ trong app, có nút Dừng quét giữ phần đã quét; chỉ hiện khung Zalo to khi Zalo yêu cầu Kiểm tra bảo mật/QR cần bạn xử lý, xong tự ẩn lại. <b>Popup “Kiểm tra bảo mật” là của Zalo</b> (không phải của app): Zalo hiện khi đăng nhập qua proxy/IP lạ hoặc thao tác nhiều để xác minh người thật; app sẽ tạm dừng quét, đưa khung Zalo ra trước để bạn tự xử lý trong phiên web, xong app tự ẩn khung chạy ngầm và quét tiếp — app không tự vượt kiểm tra bảo mật của Zalo.</p>
 <div><input id="targetFilter" placeholder="Tìm tên / lọc danh sách (không cần dấu)" style="width:42%">
 <label><input id="dedupeTargets" type="checkbox" checked> Lọc trùng</label></div>
 <div id="excludeFilter" style="margin:6px 0;padding:8px;background:#fff7e6;border:1px solid #f2d492;border-radius:8px"><b>Loại trừ khỏi danh sách:</b>
@@ -490,7 +490,7 @@ function openProject(section,id){
  $('projectDesc').textContent=currentProject.desc+(currentProject.main?'':' (dự án đề xuất thêm dựa trên tool gốc)');
  $('campaignName').value=localStorage.getItem('zaloweb-campaign-name|'+section+'|'+id)||(currentProject.name+' '+new Date().toLocaleDateString('vi-VN'));
  loadedTargets=[];loadedGroups=[];selectedTargets=new Map();targetPage=1;checkedGroups=new Set();groupLoadInfo=null;
- try{const savedLinks=JSON.parse(localStorage.getItem('zaloweb-link-groups')||'[]');savedLinks.forEach(g=>{if(g&&g.name&&g.link&&!loadedGroups.some(x=>x.name===g.name)){loadedGroups.push({name:g.name,members:g.members||'—',owner:g.owner||'',category:'Nhóm từ link (thật)',link:g.link,nickId:g.nickId||''});checkedGroups.add(g.name);}});if(loadedGroups.length)groupLoadInfo={nick:loadedGroups[0].owner,expected:0,complete:true,loadedAt:'nhóm từ link đã lưu'};}catch(e){}
+ try{const savedLinks=JSON.parse(localStorage.getItem('zaloweb-link-groups')||'[]');savedLinks.forEach(g=>{if(g&&g.name&&g.link&&!/kiểm tra bảo mật|kiem tra bao mat|xác minh bảo mật|không phải robot|captcha|security check/i.test(g.name)&&!loadedGroups.some(x=>x.name===g.name)){loadedGroups.push({name:g.name,members:g.members||'—',owner:g.owner||'',category:'Nhóm từ link (thật)',link:g.link,nickId:g.nickId||''});checkedGroups.add(g.name);}});if(loadedGroups.length)groupLoadInfo={nick:loadedGroups[0].owner,expected:0,complete:true,loadedAt:'nhóm từ link đã lưu'};}catch(e){}
  $('campaignTargets').value='';$('targetFilter').value='';$('groupFilter').value='';document.querySelectorAll('[data-exclude-cat]').forEach(el=>el.checked=false);
  const kind=projectKind();
  $('memberSourceNote').innerHTML=kind==='member'?'<h3>Nguồn thành viên</h3><p class="muted">Đường chính: chọn nick → dán link nhóm ở đầu Danh sách nhóm → Quét link nhóm (nhóm được chọn sẵn) → Tải thành viên tương tác. Hoặc Tải nhóm toàn bộ rồi tích chọn nhóm.</p>':'';
@@ -1348,14 +1348,29 @@ async function loadVisibleGroupMembers(view,group,onStatus){
  return out;
 }
 
+// Quet chay ngam THAT (anh that v0.5.33 16:59: khung Zalo hien to giua man
+// hinh che giao dien, user hoi 'sao ko o che do chay ngam?'): ban cu chi thu
+// khung xuong 760x520 opacity .9 nen van che gan het app. Ban moi giu kich
+// thuoc guest that 980x660 (de danh sach ao render du dong + toa do bam chuot
+// that dung) nhung thu hinh hien thi bang transform scale(0.02) + opacity 0 +
+// pointer-events none: tren man hinh chi con ~20x13px vo hinh o goc, khong che
+// giao dien, chi tien do trong app hien. Da do VM Electron: guest van
+// 980x660, visibilityState=visible, sendInputEvent bam trung nut, cuon duoc.
+// Chi hien khung to khi Zalo yeu cau Kiem tra bao mat/QR can user xu ly
+// (foregroundOverlay), xu ly xong tu an lai (backgroundOverlay).
+const BG_VIEW_STYLE='position:fixed;right:8px;bottom:8px;width:min(980px,calc(100vw - 24px));height:min(660px,calc(100vh - 90px));transform:scale(0.02);transform-origin:bottom right;opacity:0;pointer-events:none;z-index:1;background:white;border:0;border-radius:10px';
+const FG_VIEW_STYLE='position:fixed;right:12px;bottom:12px;width:min(980px,calc(100vw - 24px));height:min(660px,calc(100vh - 90px));transform:none;opacity:1;pointer-events:auto;z-index:900;background:white;border:3px solid #1266d6;border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,.35)';
 function backgroundOverlay(view){
- // Quet chay nen khong chan giao dien (user 16:48-16:49): khung Zalo thu nho goc
- // duoi phai, khong nhan chuot, user van dung app binh thuong trong luc quet.
- try{view.style.width='min(760px,58vw)';view.style.height='min(520px,68vh)';view.style.opacity='.9';view.style.pointerEvents='none';}catch(e){}
+ try{view.style.cssText=BG_VIEW_STYLE;}catch(e){}
+}
+function foregroundOverlay(view){
+ try{view.style.cssText=FG_VIEW_STYLE;view.focus&&view.focus();}catch(e){}
 }
 const SECURITY_PROBE=`(()=>{try{const t=(document.body&&document.body.innerText||'').slice(0,6000);
- const hit=/kiểm tra bảo mật|kiem tra bao mat|xác minh bảo mật|xác thực bảo mật|bạn không phải là robot|không phải robot|captcha|security check|verify you are human/i.test(t);
- return {hit,url:location.href};}catch(e){return {hit:false}}})()`;
+ const security=/kiểm tra bảo mật|kiem tra bao mat|xác minh bảo mật|xác thực bảo mật|bạn không phải là robot|không phải robot|captcha|security check|verify you are human/i.test(t);
+ const qr=/id\.zalo\.me/i.test(location.href);
+ return {hit:security||qr,security,qr,url:location.href};}catch(e){return {hit:false}}})()`;
+const SECURITY_NAME_RE=/kiểm tra bảo mật|kiem tra bao mat|xác minh bảo mật|xác thực bảo mật|không phải robot|captcha|security check|verify you are human|quét mã qr|đăng nhập zalo/i;
 async function waitSecurityCheck(view,onStatus,shouldStop){
  // Popup Kiem tra bao mat la cua ZALO (khong phai app): Zalo hien khi dang nhap
  // qua proxy/IP la hoac thao tac nhieu de xac minh nguoi that. App khong tu vuot:
@@ -1364,21 +1379,22 @@ async function waitSecurityCheck(view,onStatus,shouldStop){
  // nen phai bat lai tuong tac, khong user khong bam duoc vao popup.
  let probe=null;try{probe=await view.executeJavaScript(SECURITY_PROBE,true);}catch(e){}
  if(!probe||!probe.hit)return false;
- diagLog('Zalo hiện popup Kiểm tra bảo mật (của Zalo, không phải app) tại '+(probe.url||'')+' — tạm dừng quét, đưa khung Zalo ra trước để bạn tự xử lý; app không tự vượt kiểm tra bảo mật.');
- try{view.style.width='min(980px,calc(100vw - 24px))';view.style.height='min(660px,calc(100vh - 90px))';view.style.opacity='1';view.style.pointerEvents='auto';view.focus&&view.focus();}catch(e){}
- const msg='🛡️ Zalo đang yêu cầu Kiểm tra bảo mật (popup của Zalo, không phải của app — Zalo hiện khi đăng nhập qua proxy/IP lạ hoặc thao tác nhiều để xác minh người thật). App đã tạm dừng quét và đưa khung Zalo ra trước: bạn tự xử lý kiểm tra trong khung Zalo này, xong app tự quét tiếp. App không tự vượt kiểm tra bảo mật của Zalo.';
+ const isQr=!!probe.qr&&!probe.security;
+ diagLog(isQr?'Zalo đang ở trang quét QR đăng nhập tại '+(probe.url||'')+' — tạm dừng quét, hiện khung Zalo để bạn quét QR; xong app tự ẩn khung và quét tiếp.':'Zalo hiện popup Kiểm tra bảo mật (của Zalo, không phải app) tại '+(probe.url||'')+' — tạm dừng quét, đưa khung Zalo ra trước để bạn tự xử lý; app không tự vượt kiểm tra bảo mật.');
+ foregroundOverlay(view);
+ const msg=isQr?'📷 Zalo đang yêu cầu quét QR đăng nhập cho nick này. App đã tạm dừng quét và hiện khung Zalo: bạn quét QR trong khung này, đăng nhập xong app tự ẩn khung chạy ngầm và quét tiếp.':'🛡️ Zalo đang yêu cầu Kiểm tra bảo mật (popup của Zalo, không phải của app — Zalo hiện khi đăng nhập qua proxy/IP lạ hoặc thao tác nhiều để xác minh người thật). App đã tạm dừng quét và đưa khung Zalo ra trước: bạn tự xử lý kiểm tra trong khung Zalo này, xong app tự ẩn khung chạy ngầm và quét tiếp. App không tự vượt kiểm tra bảo mật của Zalo.';
  if(onStatus)onStatus(msg);
  const t0=Date.now();
  while(Date.now()-t0<5*60*1000){
-  if(shouldStop&&shouldStop()){diagLog('User dừng quét trong lúc chờ xử lý Kiểm tra bảo mật của Zalo.');return true;}
+  if(shouldStop&&shouldStop()){diagLog('User dừng quét trong lúc chờ xử lý Kiểm tra bảo mật/QR của Zalo.');backgroundOverlay(view);return 'stopped';}
   await new Promise(r=>setTimeout(r,2000));
   let p2=null;try{p2=await view.executeJavaScript(SECURITY_PROBE,true);}catch(e){}
-  if(p2&&!p2.hit){diagLog('Kiểm tra bảo mật của Zalo đã xong (popup biến mất sau '+Math.round((Date.now()-t0)/1000)+' giây) — quét tiếp tự động.');backgroundOverlay(view);if(onStatus)onStatus('✅ Đã xử lý xong Kiểm tra bảo mật của Zalo, đang quét tiếp…');await new Promise(r=>setTimeout(r,800));return true;}
+  if(p2&&!p2.hit){diagLog((isQr?'Đã quét QR đăng nhập xong':'Kiểm tra bảo mật của Zalo đã xong (popup biến mất)')+' sau '+Math.round((Date.now()-t0)/1000)+' giây — ẩn khung Zalo chạy ngầm, quét tiếp tự động.');backgroundOverlay(view);if(onStatus)onStatus('✅ Đã xử lý xong '+(isQr?'quét QR đăng nhập':'Kiểm tra bảo mật của Zalo')+', khung Zalo ẩn chạy ngầm, đang quét tiếp…');await new Promise(r=>setTimeout(r,800));return 'done';}
   if(onStatus)onStatus(msg+' (đã chờ '+Math.round((Date.now()-t0)/1000)+' giây)');
  }
- diagLog('Chờ xử lý Kiểm tra bảo mật của Zalo quá 5 phút — dừng chờ, kết quả quét có thể chưa đầy đủ.');
+ diagLog('Chờ xử lý Kiểm tra bảo mật/QR của Zalo quá 5 phút — dừng chờ, kết quả quét có thể chưa đầy đủ.');
  backgroundOverlay(view);
- return true;
+ return 'timeout';
 }
 async function getNickView(onStatus){
  const say=m=>{if(onStatus)onStatus(m)};
@@ -1395,23 +1411,26 @@ async function getNickView(onStatus){
   view=guardWebview(document.createElement('webview'));
   view.setAttribute('partition',partition);view.setAttribute('allowpopups','');
   view.setAttribute('useragent','Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
-  view.style.cssText='position:fixed;right:12px;bottom:12px;width:min(980px,calc(100vw - 24px));height:min(660px,calc(100vh - 90px));opacity:.98;pointer-events:auto;z-index:900;background:white;border:3px solid #1266d6;border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,.35)';view.title='Khung Zalo đang tải dữ liệu (tự đóng khi xong)';diagLog('Đã mở khung Zalo tạm của nick '+a.name+' (hiện góc dưới phải để bạn thấy app đang thao tác, tự đóng khi tải xong).');
+  view.style.cssText=BG_VIEW_STYLE;view.title='Khung Zalo đang quét ngầm (ẩn, chỉ hiện khi Zalo yêu cầu Kiểm tra bảo mật/QR)';diagLog('Đã mở khung Zalo tạm của nick '+a.name+' ở chế độ chạy ngầm: khung ẩn không che giao diện, chỉ tiến độ trong app hiện; chỉ hiện khung to khi Zalo yêu cầu Kiểm tra bảo mật/QR.');
   document.body.appendChild(view);temp=true;
   let fail='';
   view.addEventListener('did-fail-load',e=>{if(e.errorCode!==-3)fail=e.errorDescription||String(e.errorCode)});
   view.src='https://chat.zalo.me/';
-  const t0=Date.now();let last={url:'',count:0};
-  while(Date.now()-t0<45000){
+  const t0=Date.now();let last={url:'',count:0},deadline=t0+45000,qrShown=false;
+  while(Date.now()<deadline){
    if(fail){view.remove();throw new Error('Bước tải trang Zalo: không tải được qua proxy '+p.name+' ('+fail+'). Kiểm tra proxy còn hạn/mật khẩu đúng rồi thử lại.');}
    try{
     last=await view.executeJavaScript(`({url:location.href,ready:document.readyState,count:document.querySelectorAll('div').length})`,true);
    }catch(e){}
-   if(last.url&&last.url.includes('id.zalo.me')&&Date.now()-t0>6000){view.remove();throw new Error('Bước đăng nhập: phiên nick "'+a.name+'" chưa đăng nhập hoặc đã hết hạn (Zalo chuyển về trang quét QR). Vào mục 1 đăng nhập lại nick này rồi tải dữ liệu.');}
+   if(last.url&&last.url.includes('id.zalo.me')&&Date.now()-t0>6000){
+    if(!qrShown){qrShown=true;deadline=Date.now()+5*60*1000;foregroundOverlay(view);say('📷 Phiên nick '+a.name+' cần quét QR đăng nhập: app hiện khung Zalo để bạn quét QR, đăng nhập xong app tự ẩn khung chạy ngầm và tải tiếp.');diagLog('Phiên nick '+a.name+' chuyển về trang quét QR — hiện khung Zalo chờ bạn quét (tối đa 5 phút), xong tự ẩn chạy ngầm.');}
+   }
    if(last.url&&last.url.includes('chat.zalo.me')&&last.count>50)break;
    say('Đang chờ Zalo của nick '+a.name+' sẵn sàng… ('+Math.round((Date.now()-t0)/1000)+' giây)');
    await new Promise(r=>setTimeout(r,250));
   }
-  if(!last.count){view.remove();throw new Error('Bước chờ Zalo: đã mở Zalo của nick "'+a.name+'" nhưng sau 45 giây giao diện chưa hiện (trang: '+(last.url||'chưa rõ')+'). Kiểm tra mạng/proxy rồi thử lại.');}
+  if(!last.count||(last.url&&last.url.includes('id.zalo.me'))){view.remove();throw new Error(qrShown?'Bước đăng nhập: chờ quét QR cho nick "'+a.name+'" quá 5 phút chưa đăng nhập xong. Quét QR đăng nhập ở mục 1 rồi tải dữ liệu lại.':'Bước chờ Zalo: đã mở Zalo của nick "'+a.name+'" nhưng sau 45 giây giao diện chưa hiện (trang: '+(last.url||'chưa rõ')+'). Kiểm tra mạng/proxy rồi thử lại.');}
+  backgroundOverlay(view);
   await new Promise(r=>setTimeout(r,300));
  }else{
   say('Đang dùng phiên Zalo đang mở của nick '+a.name+'…');diagLog('Dùng phiên Zalo đang mở sẵn của nick '+a.name+'.');
@@ -1427,10 +1446,10 @@ async function getNickView(onStatus){
   const oldStyle=view.getAttribute('style')||'';
   const rect0=view.getBoundingClientRect();
   ancestors.forEach(el=>{el.hidden=false});
-  view.style.cssText='position:fixed;right:12px;bottom:12px;width:min(980px,calc(100vw - 24px));height:min(660px,calc(100vh - 90px));opacity:.98;pointer-events:auto;z-index:900;background:white;border:3px solid #1266d6;border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,.35)';
-  diagLog('Hiện khung Zalo của nick '+a.name+' trong lúc tải dữ liệu (trước đó khung '+(ancestors.length?'đang ẩn ở mục 2':'đang hiện')+', kích thước '+Math.round(rect0.width)+'x'+Math.round(rect0.height)+') để bấm chuột thật trúng phần tử; tải xong tự khôi phục.');
+  view.style.cssText=BG_VIEW_STYLE;
+  diagLog('Đưa khung Zalo của nick '+a.name+' vào chế độ quét ngầm ẩn (trước đó khung '+(ancestors.length?'đang ẩn ở mục 2':'đang hiện')+', kích thước '+Math.round(rect0.width)+'x'+Math.round(rect0.height)+'): guest giữ kích thước thật để bấm chuột thật trúng phần tử nhưng không che giao diện; tải xong tự khôi phục. Chỉ hiện khung to khi Zalo yêu cầu Kiểm tra bảo mật/QR.');
   await new Promise(r=>setTimeout(r,350));
-  try{const probe=await view.executeJavaScript('({w:window.innerWidth,h:window.innerHeight,url:location.href,count:document.querySelectorAll("div").length})',true);diagLog('Khung Zalo sau khi hiện: guest '+probe.w+'x'+probe.h+', '+probe.count+' node, trang '+probe.url);}catch(e){diagLog('Chưa đọc được kích thước khung Zalo sau khi hiện: '+e.message);}
+  try{const probe=await view.executeJavaScript('({w:window.innerWidth,h:window.innerHeight,url:location.href,count:document.querySelectorAll("div").length})',true);diagLog('Khung Zalo quét ngầm: guest '+probe.w+'x'+probe.h+', '+probe.count+' node, trang '+probe.url);}catch(e){diagLog('Chưa đọc được kích thước khung Zalo quét ngầm: '+e.message);}
   restoreView=()=>{try{view.setAttribute('style',oldStyle)}catch(e){}ancestors.forEach(el=>{el.hidden=true});};
  }
  await waitSecurityCheck(view,onStatus,null);
@@ -1545,15 +1564,16 @@ function parseGroupLinks(text){
 const GROUP_LINK_PROBE=`(()=>{try{
  const norm=x=>String(x||'').toLowerCase().replace(/\\s+/g,' ').trim();
  const badName=/^(zalo|tham gia nhóm|tham gia|join|nhắn tin|chat|mở zalo|đăng nhập|quét mã|thành viên|cộng đồng|nhóm)$/i;
+ const securityName=/kiểm tra bảo mật|kiem tra bao mat|xác minh bảo mật|xác thực bảo mật|không phải robot|captcha|security check|verify you are human|quét mã qr|đăng nhập zalo/i;
  let members='';const mAll=(document.body.innerText||'').match(/(\\d[\\d\\.,]*)\\s*(thành viên|thanh vien|members)/i);if(mAll)members=mAll[1];
  let name='';
- const heads=[...document.querySelectorAll('h1,h2,h3')].map(el=>(el.innerText||'').trim().split(/\\n+/)[0].trim()).filter(t=>t&&t.length>=2&&t.length<=90&&!badName.test(t));
+ const heads=[...document.querySelectorAll('h1,h2,h3')].map(el=>(el.innerText||'').trim().split(/\\n+/)[0].trim()).filter(t=>t&&t.length>=2&&t.length<=90&&!badName.test(t)&&!securityName.test(t));
  if(heads.length)name=heads[0];
  if(!name){
   const cands=[...document.querySelectorAll('div,span,section,header')].filter(el=>{const r=el.getBoundingClientRect();const t=(el.innerText||'').trim();return r.height>=16&&r.height<220&&r.width>=140&&t&&t.length<260&&/thành viên|thanh vien|members/i.test(t);})
    .sort((a,b)=>{const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();return ra.width*ra.height-rb.width*rb.height});
   for(const el of cands){const lines=(el.innerText||'').trim().split(/\\n+/).map(x=>x.trim()).filter(Boolean);
-   const first=lines.find(l=>!/thành viên|thanh vien|members/i.test(l)&&!badName.test(l)&&l.length>=2&&l.length<=90);
+   const first=lines.find(l=>!/thành viên|thanh vien|members/i.test(l)&&!badName.test(l)&&!securityName.test(l)&&l.length>=2&&l.length<=90);
    if(first){name=first;break;}}
  }
  const composer=!![...document.querySelectorAll('textarea,[contenteditable="true"],[role="textbox"]')].find(el=>{const r=el.getBoundingClientRect();const ph=(el.placeholder||'')+' '+((el.getAttribute&&(el.getAttribute('aria-label')||el.getAttribute('data-placeholder')))||'');return r.width>100&&r.top>window.innerHeight*0.4&&!/tìm kiếm|tim kiem|search/i.test(ph);});
@@ -1576,16 +1596,29 @@ async function openGroupByLink(view,link,onStatus,knownName){
  const say=m=>{if(onStatus)onStatus(m);diagLog(m);};
  guardWebview(view);
  say('Đang quét link nhóm trong khung Zalo của nick (không bật Zalo máy tính): '+link);
+ backgroundOverlay(view);
  try{view.src=link;}catch(e){throw new Error('Không mở được link nhóm trong khung Zalo: '+e.message);}
- const t0=Date.now();const clicked=new Set();let last=null;
+ let t0=Date.now();const clicked=new Set();let last=null,securityRounds=0;
  while(Date.now()-t0<25000){
   await new Promise(r=>setTimeout(r,700));
+  // Zalo hien Kiem tra bao mat/QR ngay tren trang link: dung cho user xu ly
+  // (khung hien to), xong quet lai link moi tu dau; khong nhan 'Kiem tra bao
+  // mat' la ten nhom (anh that v0.5.33: quet link ra nhom Kiem tra bao mat).
+  const sec=await waitSecurityCheck(view,onStatus,null);
+  if(sec){
+   if(sec==='timeout')throw new Error('Zalo yêu cầu Kiểm tra bảo mật/QR khi quét link nhóm nhưng chờ quá 5 phút chưa xử lý xong. Xử lý kiểm tra trong khung Zalo rồi dán link quét lại; app không nhận "Kiểm tra bảo mật" là tên nhóm.');
+   if(++securityRounds>3)throw new Error('Zalo liên tục yêu cầu Kiểm tra bảo mật khi quét link nhóm (đã xử lý '+securityRounds+' lần vẫn hiện lại). Chờ ít phút rồi dán link quét lại.');
+   say('Đã xử lý xong Kiểm tra bảo mật/QR của Zalo — ẩn khung chạy ngầm, quét lại link nhóm mới từ đầu…');
+   backgroundOverlay(view);clicked.clear();last=null;t0=Date.now();
+   try{view.src=link;}catch(e){throw new Error('Không mở lại được link nhóm sau Kiểm tra bảo mật: '+e.message);}
+   continue;
+  }
   let pr=null;try{pr=await view.executeJavaScript(GROUP_LINK_PROBE,true);}catch(e){continue;}
   if(!pr||pr.error)continue;
   last=pr;
   if(pr.url&&pr.url.includes('id.zalo.me')&&Date.now()-t0>6000)throw new Error('Phiên nick chưa đăng nhập hoặc đã hết hạn (link chuyển về trang quét QR). Vào mục 1 đăng nhập lại nick này rồi dán link lại.');
   if(pr.pending)throw new Error('Nhóm "'+(pr.name||knownName||'?')+'" cần trưởng/phó duyệt: nick đang chờ duyệt, chưa vào được để tải thành viên. Khi được duyệt, dán link lại hoặc Tải nhóm.');
-  const name=pr.name||knownName||'';
+  const name=(pr.name&&!SECURITY_NAME_RE.test(pr.name)?pr.name:'')||(knownName&&!SECURITY_NAME_RE.test(knownName)?knownName:'');
   if(pr.composer&&name&&pr.url&&pr.url.includes('chat.zalo.me')){
    diagLog('Đã quét đúng nhóm "'+name+'" từ link và đang ở khung chat'+(pr.members?' ('+pr.members+' thành viên)':'')+'.');
    return {name,members:pr.members||'',url:pr.url,opened:true};}
@@ -1610,7 +1643,7 @@ async function openGroupByLink(view,link,onStatus,knownName){
    return {name,members:pr.members||'',url:pr.url,opened:false};
   }
  }
- if(last&&last.name)throw new Error('Đã thấy nhóm "'+last.name+'" từ link nhưng chưa quét/mở được trong app (nút thấy: '+((last.buttons||[]).map(b=>b.text).join(', ')||'không có')+'). Bấm Đóng gói lỗi nếu lặp lại.');
+ if(last&&last.name&&!SECURITY_NAME_RE.test(last.name))throw new Error('Đã thấy nhóm "'+last.name+'" từ link nhưng chưa quét/mở được trong app (nút thấy: '+((last.buttons||[]).map(b=>b.text).join(', ')||'không có')+'). Bấm Đóng gói lỗi nếu lặp lại.');
  throw new Error('Quét link nhóm chưa thấy tên nhóm sau 25 giây (trang: '+String((last&&last.url)||'chưa rõ').slice(0,70)+'). Kiểm tra link còn đúng không rồi thử lại; nếu vẫn vậy bấm Đóng gói lỗi gửi Muse.');
 }
 function saveLinkGroups(){
@@ -1642,7 +1675,7 @@ async function scrapeContacts(kind,onStatus,onProgress,opts){
    throw new Error('Bước mở Danh bạ → Nhóm và cộng đồng/Danh sách nhóm: chưa vào được panel nhóm thật của nick "'+ctx.nick.name+'" nên dừng tải, không dùng dự phòng hội thoại (tránh lẫn chat lẻ vào Danh sách nhóm). Mở nick ở mục 2 kiểm tra Danh bạ có hiện Nhóm và cộng đồng không, rồi thử lại; nếu vẫn lỗi bấm Đóng gói lỗi gửi Muse.');
   }
   const mode=inContacts?kind:'conv';
-  backgroundOverlay(ctx.view);diagLog('Quét '+(kind==='groups'?'nhóm':'bạn bè')+' chạy nền: khung Zalo thu nhỏ góc dưới phải, không chặn giao diện, tiến độ X/kỳ vọng hiện dần và kết quả nạp dần vào danh sách.');
+  backgroundOverlay(ctx.view);diagLog('Quét '+(kind==='groups'?'nhóm':'bạn bè')+' chạy nền: khung Zalo ẩn chạy ngầm không che giao diện, tiến độ X/kỳ vọng hiện dần và kết quả nạp dần vào danh sách.');
   if(!inContacts&&onStatus)onStatus('Chưa mở được Danh bạ trong Zalo Web, đang đọc dự phòng từ danh sách hội thoại (chỉ bạn bè, loại nhóm)…');
   const {seen,expected,heading,complete}=await sweepContactsList(ctx.view,mode,kind,ctx,onStatus,onProgress,loadT0);
   const items=[...seen.values()];
@@ -1704,11 +1737,17 @@ $('addGroupLinkBtn').onclick=async()=>{
  const status=$('loadStatus'),linkStatus=$('groupLinkStatus');
  if(!links.length){status.textContent='❌ Chưa thấy link nhóm hợp lệ. Dán link dạng https://zalo.me/g/… vào ô trên rồi bấm Quét link nhóm.'+(bad.length?' Link chưa đúng: '+bad.join(' | '):'');return;}
  $('addGroupLinkBtn').disabled=true;
- // Quet link moi: bo chon nhom link cu truoc, chi nhom quet duoc tu link moi moi
- // duoc chon san; quet loi thi khong chon/tra nhom cu nhu ket qua moi.
- loadedGroups.filter(g=>g.link).forEach(g=>checkedGroups.delete(g.name));renderGroupList();
+ // Quet link moi: XOA han nhom link cu khoi lua chon + danh sach link + ban
+ // luu ben truoc khi quet, chi nhom quet duoc tu link hien tai moi o lai;
+ // quet loi/Kiem tra bao mat thi khong con nhom cu hien nhu ket qua moi
+ // (anh that v0.5.33: quet link moi van ra nhom cu da quet truoc do).
+ const oldLinkGroups=loadedGroups.filter(g=>g.link);
+ oldLinkGroups.forEach(g=>checkedGroups.delete(g.name));
+ loadedGroups=loadedGroups.filter(g=>!g.link);
+ saveLinkGroups();renderGroupList();
+ if(oldLinkGroups.length)diagLog('Quét link mới: đã xóa '+oldLinkGroups.length+' nhóm link cũ khỏi lựa chọn/danh sách link, chỉ giữ nhóm quét được từ link hiện tại.');
  loadGeneration++;
- diagReset('Quét link nhóm (không bật Zalo máy tính): '+links.join(' | '));
+ diagReset('Quét link nhóm chạy ngầm (không bật Zalo máy tính, khung Zalo ẩn không che giao diện): '+links.join(' | ')+(oldLinkGroups.length?' | Đã xóa '+oldLinkGroups.length+' nhóm link cũ khỏi lựa chọn/danh sách link.':''));
  status.textContent='Đang quét link nhóm trong khung Zalo của nick… (chi tiết ở khung Chẩn đoán tải dữ liệu)';
  const added=[],failed=[];
  try{
@@ -1803,7 +1842,7 @@ $('loadMembersBtn').onclick=async()=>{
     // nhan khong con tin cu nao nap them. Stall tinh theo TIN MOI thay duoc (seenMsg)
     // chu khong theo so nguoi: tin cu cua nguoi da biet van la tien trien quet.
     backgroundOverlay(ctx.view);
-    diagLog('Bắt đầu quét nền toàn bộ lịch sử tin nhóm "'+group+'" (khung Zalo thu nhỏ góc dưới phải, bạn vẫn dùng app bình thường; bấm Dừng quét để giữ phần đã quét)…');
+    diagLog('Bắt đầu quét nền toàn bộ lịch sử tin nhóm "'+group+'" (khung Zalo ẩn chạy ngầm không che giao diện, bạn vẫn dùng app bình thường; bấm Dừng quét để giữ phần đã quét)…');
     let topConfirm=0,scanStopped=false,lastMsgCount=seenMsg.size;
     for(let step=0;step<900;step++){
      if(step%8===0)await waitSecurityCheck(ctx.view,m=>$('loadStatus').textContent=m,()=>memberScanStop);

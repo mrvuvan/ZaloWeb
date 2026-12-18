@@ -1,6 +1,6 @@
 {
-  "version": "0.5.33",
+  "version": "0.5.34",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "0de5b5c3dc8812a3501018b57ee6087aed4ca9d6188334e70de40b53e3a72159",
-  "notes": "Popup Kiem tra bao mat la cua Zalo (xac minh nguoi that khi qua proxy/IP la): app tam dung quet, dua khung Zalo ra truoc giai thich ro de ban tu xu ly trong phien web, xong tu quet tiep; khong tu vuot kiem tra bao mat. Kem loc loai tru + quet nen toan bo v0.5.32."
+  "appAsarSha256": "59da1b489423faaa0db8b32a384f058b3d67a1df4295fe2ed28324907bd0fb52",
+  "notes": "Quet nhom/tuong tac/link chay ngam that: khung Zalo an khong che giao dien, chi hien to khi Zalo yeu cau Kiem tra bao mat/QR, xong tu an lai. Quet link khong nhan Kiem tra bao mat la ten nhom, xu ly xong quet lai link moi; xoa nhom link cu khoi lua chon/danh sach, chi nhom moi tu link hien tai."
 }
