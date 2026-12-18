@@ -1,6 +1,6 @@
 {
-  "version": "0.5.24",
+  "version": "0.5.25",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "1a6a345292797f6fecd889e8bacfd4a2c6329735d57959f2bb1017828f14c54b",
-  "notes": "Sua Tai nhom treo lau: chi cuon doc Danh sach nhom, xoa tim kiem cu, khong go tim tung nguoi/nhom, khong doc so thanh vien tung nhom; tien do + timeout 18s/75s + cache."
+  "appAsarSha256": "65d6cd72640da36fe9b64893a4e71d321e287dbed9c7ab314e9174b3cd1aecc9",
+  "notes": "Sua loi cu tai dien: Danh sach nhom lan chat le. Chi lay tu Danh ba -> Nhom va cong dong da xac minh panel, moi dong phai co bieu tuong nhom + so thanh vien, khong du phong hoi thoai, khong vao duoc panel thi bao loi + Dong goi loi."
 }
