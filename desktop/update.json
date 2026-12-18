@@ -1,6 +1,6 @@
 {
-  "version": "0.5.37",
+  "version": "0.5.38",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "d0d4ccd1d9bf537ac36560d864263cacd20ebea17cccbf518d6c143b309ca82c",
-  "notes": "Thiet ke lai Quan ly chien dich thanh the gon de nhin, them Xem ket qua (tien do/thanh cong/loi/ly do tung nguoi), quet thanh vien tuong tac toi dau lich su co doi chieu so tin/nguoi/tin cu nhat va chi cache khi quet du."
+  "appAsarSha256": "80ab8f6236569c6a85db68cb1309576de9dd335f918399e9326a7b2ddb9f4084",
+  "notes": "Danh sach chien dich gon, bam vao chien dich moi mo chi tiet/ket qua; bo lap lich tick moi giay kich hoat viec den han thanh San sang xu ly thu cong, Chay luon/Chay ngay hoat dong that, khoi phuc chien dich dung im qua gio, viec sau den han theo gian cach giay."
 }
