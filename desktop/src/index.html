@@ -20,7 +20,7 @@
 <button id="addNick" disabled>＋ Thêm dòng nick</button>
 <div id="loginPanel" hidden style="margin-top:14px;border:2px solid #1266d6;border-radius:10px;padding:14px;background:#f0f7ff">
 <h3 id="loginPanelTitle" style="margin-top:0">Đăng nhập Zalo trong app</h3>
-<p class="muted" id="loginPanelNote">Nhập mật khẩu proxy cho phiên này (chỉ giữ trong bộ nhớ, không lưu xuống máy), rồi bấm Mở QR để hiện mã QR ngay trong app.</p>
+<p class="muted" id="loginPanelNote">Mật khẩu proxy được lưu mã hóa an toàn trên máy này. Bấm Mở QR để hiện mã QR ngay trong app.</p>
 <label>Giao thức proxy<br><select id="loginProtocol"><option>HTTP</option><option>SOCKS5</option></select></label>
 <label id="loginPasswordWrap">Mật khẩu proxy<br><input id="loginPassword" type="password" placeholder="Mật khẩu proxy (để trống nếu proxy không có mật khẩu)" style="width:60%"></label>
 <div style="margin-top:8px"><button id="testProxyBtn" class="secondary">Kiểm tra proxy</button> <button id="confirmLogin">Mở QR đăng nhập</button> <button id="switchProtocolBtn" hidden>Đổi giao thức và mở QR</button> <button id="forceLoginBtn" class="secondary" hidden>Vẫn mở QR</button> <button id="cancelLogin" class="secondary">Hủy</button></div>
@@ -130,8 +130,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const save=()=>localStorage.setItem('zaloweb-desktop-proxies',JSON.stringify(proxies));
 const selected=()=>proxies.find(p=>p.id===selectedId);
 function render(){
- $('proxyList').innerHTML=proxies.length?'<table><tr><th>Tên</th><th>Proxy</th><th>Nick</th><th></th></tr>'+proxies.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.protocol)}://${p.username?esc(p.username)+'@':''}${esc(p.host)}:${p.port}</td><td>${p.accounts.length}/6</td><td><button data-select="${p.id}">Chọn proxy</button> <button class="secondary" data-del-proxy="${p.id}">Xóa</button></td></tr>`).join('')+'</table>':'Chưa có proxy.';
- document.querySelectorAll('[data-del-proxy]').forEach(b=>b.onclick=()=>{if(openAccountId)return alert('Đóng nick đang mở trước.');proxies=proxies.filter(x=>x.id!==b.dataset.delProxy);delete sessionPasswords[b.dataset.delProxy];selectedId=proxies[0]?.id||null;save();render()});
+ $('proxyList').innerHTML=proxies.length?'<table><tr><th>Tên</th><th>Proxy</th><th>Nick</th><th></th></tr>'+proxies.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.protocol)}://${p.username?esc(p.username)+'@':''}${esc(p.host)}:${p.port}</td><td>${p.accounts.length}/6</td><td><button data-select="${p.id}">Chọn proxy</button> ${(savedPasswords[p.id]||hasSessionPassword(p))?`<button class="secondary" data-del-password="${p.id}">Xóa mật khẩu đã lưu</button>`:''} <button class="secondary" data-del-proxy="${p.id}">Xóa</button></td></tr>`).join('')+'</table>':'Chưa có proxy.';
+ document.querySelectorAll('[data-del-proxy]').forEach(b=>b.onclick=()=>{if(openAccountId)return alert('Đóng nick đang mở trước.');proxies=proxies.filter(x=>x.id!==b.dataset.delProxy);delete sessionPasswords[b.dataset.delProxy];delete savedPasswords[b.dataset.delProxy];if(window.zaloweb.deleteProxyPassword)window.zaloweb.deleteProxyPassword(b.dataset.delProxy);selectedId=proxies[0]?.id||null;save();render()});
+ document.querySelectorAll('[data-del-password]').forEach(b=>b.onclick=async()=>{delete sessionPasswords[b.dataset.delPassword];delete savedPasswords[b.dataset.delPassword];if(window.zaloweb.deleteProxyPassword)await window.zaloweb.deleteProxyPassword(b.dataset.delPassword);render();alert('Đã xóa mật khẩu proxy đã lưu trên máy này. Lần đăng nhập sau app sẽ hỏi lại.')});
  document.querySelectorAll('[data-select]').forEach(b=>b.onclick=()=>{selectedId=b.dataset.select;render()});
  const p=selected();$('addNick').disabled=!p||p.accounts.length>=6;
  $('detailTitle').textContent=p?`Đăng nhập nick trong ${p.name}`:'Chọn một proxy';
@@ -152,9 +153,12 @@ function renderManage(){
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const r=rows.find(x=>x.a.id===b.dataset.open);openNick(r.p,r.a)});
 }
 let pendingLogin=null;
-const sessionPasswords={}; // chi giu trong bo nho phien app, khong luu xuong may/localStorage
-const hasSessionPassword=p=>Object.prototype.hasOwnProperty.call(sessionPasswords,p.id);
-const sessionPassword=p=>hasSessionPassword(p)?sessionPasswords[p.id]:'';
+const sessionPasswords={};
+const savedPasswords={};
+const hasSessionPassword=p=>Object.prototype.hasOwnProperty.call(sessionPasswords,p.id)||!!savedPasswords[p.id];
+const sessionPassword=p=>Object.prototype.hasOwnProperty.call(sessionPasswords,p.id)?sessionPasswords[p.id]:'';
+function rememberPassword(p,pw){sessionPasswords[p.id]=pw;savedPasswords[p.id]=true;if(window.zaloweb.saveProxyPassword)window.zaloweb.saveProxyPassword(p.id,pw)}
+if(window.zaloweb.hasProxyPasswords)window.zaloweb.hasProxyPasswords(proxies.map(p=>p.id)).then(m=>{Object.assign(savedPasswords,m||{});render()}).catch(()=>{});
 function openNick(p,a){
  if(openAccountId)return alert('Chỉ mở một nick tại một thời điểm. Hãy đóng nick hiện tại trước.');
  pendingLogin={p,a};
@@ -162,7 +166,7 @@ function openNick(p,a){
  const known=hasSessionPassword(p)||!p.username;
  $('loginPassword').value=sessionPassword(p);
  $('loginPasswordWrap').hidden=known;
- $('loginPanelNote').textContent=known?'Đã dùng mật khẩu proxy bạn nhập lúc Thêm Proxy trong phiên này, không hỏi lại và không lưu xuống máy. Bấm Mở QR để hiện mã QR ngay trong app.':'App vừa mở lại nên mật khẩu proxy của phiên trước không còn trong bộ nhớ (app không lưu mật khẩu xuống máy). Nhập lại một lần cho phiên này, các lần đăng nhập/kiểm tra proxy/tải dữ liệu sau sẽ tự dùng.';
+ $('loginPanelNote').textContent=known?'Đã dùng mật khẩu proxy đã lưu mã hóa an toàn trên máy này, không hỏi lại. Bấm Mở QR để hiện mã QR ngay trong app.':'Chưa có mật khẩu proxy đã lưu cho proxy này. Nhập một lần, app lưu mã hóa an toàn trên máy này và các lần sau tự dùng, không hỏi lại.';
  $('loginProtocol').value=p.protocol||'HTTP';
  $('switchProtocolBtn').hidden=true;$('forceLoginBtn').hidden=true;
  $('loginStatus').textContent='App tự thử cả HTTP và SOCKS5 rồi tự chọn giao thức kết nối được — bạn không cần đoán nhà cung cấp dùng giao thức nào. Bấm Kiểm tra proxy hoặc Mở QR đăng nhập.';
@@ -174,7 +178,7 @@ async function runProxyTest(){
  if(!pendingLogin)return null;
  const {p}=pendingLogin;
  const password=hasSessionPassword(p)?sessionPassword(p):$('loginPassword').value;
- sessionPasswords[p.id]=password;$('loginPasswordWrap').hidden=true;
+ if($('loginPassword').value)rememberPassword(p,$('loginPassword').value);$('loginPasswordWrap').hidden=true;
  $('loginStatus').textContent='Đang tự thử cả HTTP và SOCKS5 (kết nối thử tới Zalo, tối đa khoảng 5 giây)…';
  $('switchProtocolBtn').hidden=true;$('forceLoginBtn').hidden=true;
  let r;
@@ -186,6 +190,7 @@ async function runProxyTest(){
   $('loginStatus').textContent='✅ '+r.message+' Bấm Mở QR đăng nhập.';
  }else{
   $('loginStatus').textContent='❌ '+r.message;
+  if(r.code==='auth'){delete sessionPasswords[p.id];delete savedPasswords[p.id];if(window.zaloweb.deleteProxyPassword)window.zaloweb.deleteProxyPassword(p.id);$('loginPassword').value='';$('loginPasswordWrap').hidden=false;$('loginPanelNote').textContent='Mật khẩu proxy đã lưu không đúng nên app đã xóa bản đã lưu. Nhập mật khẩu đúng một lần, app lưu mã hóa lại và không hỏi nữa.';setTimeout(()=>$('loginPassword').focus(),200)}
   $('forceLoginBtn').hidden=false;
  }
  return r;
@@ -194,7 +199,7 @@ async function confirmOpenNick(force){
  if(!pendingLogin)return;
  const {p,a}=pendingLogin;
  const password=hasSessionPassword(p)?sessionPassword(p):$('loginPassword').value;
- sessionPasswords[p.id]=password;$('loginPasswordWrap').hidden=true;
+ if($('loginPassword').value)rememberPassword(p,$('loginPassword').value);$('loginPasswordWrap').hidden=true;
  if(!force){
   const r=await runProxyTest();
   if(!r||!r.ok)return; // khong mo khung trang khi proxy chet/sai giao thuc
@@ -235,7 +240,7 @@ $('addProxy').onclick=()=>{
  const host=$('host').value.trim(),port=+$('port').value;
  if(!host||port<1||port>65535)return alert('Nhập host và port hợp lệ.');
  const p={id:Date.now().toString(),name:$('proxyName').value.trim()||'Proxy',protocol:$('protocol').value,host,port,username:$('username').value.trim(),accounts:[]};
- proxies.push(p);selectedId=p.id;sessionPasswords[p.id]=$('password').value;$('password').value='';save();render();
+ proxies.push(p);selectedId=p.id;rememberPassword(p,$('password').value);$('password').value='';save();render();
 };
 $('addNick').onclick=()=>{const p=selected();if(!p||p.accounts.length>=6)return;p.accounts.push({id:Date.now().toString()+Math.random(),name:'Nick '+String(p.accounts.length+1).padStart(2,'0'),logged:false});save();render()};
 $('closeWebview').onclick=()=>{openAccountId=null;$('webviewHost').innerHTML='';$('webviewCard').hidden=true;$('webviewStatus').textContent='';showSection('manage');render();renderManage()};
@@ -246,7 +251,7 @@ function parseProxyLine(line,protocol){
  port=+port;if(!host||port<1||port>65535)return null;
  return{proxy:{id:Date.now().toString()+Math.random(),name:'Proxy '+String(proxies.length+1).padStart(2,'0'),protocol,host,port,username,accounts:[]},password};
 }
-$('addBulk').onclick=()=>{const lines=$('bulkProxy').value.split(/\r?\n/);let n=0;for(const line of lines){const r=parseProxyLine(line,$('protocol').value);if(r){proxies.push(r.proxy);selectedId=r.proxy.id;sessionPasswords[r.proxy.id]=r.password;n++}}if(n){$('bulkProxy').value='';save();render()}alert(n?`Đã nhập ${n} proxy. Mật khẩu chỉ giữ trong bộ nhớ phiên này, không lưu xuống máy.`:'Không có proxy hợp lệ.')};
+$('addBulk').onclick=()=>{const lines=$('bulkProxy').value.split(/\r?\n/);let n=0;for(const line of lines){const r=parseProxyLine(line,$('protocol').value);if(r){proxies.push(r.proxy);selectedId=r.proxy.id;rememberPassword(r.proxy,r.password);n++}}if(n){$('bulkProxy').value='';save();render()}alert(n?`Đã nhập ${n} proxy. Mật khẩu được lưu mã hóa an toàn trên máy này, mở lại app không hỏi lại.`:'Không có proxy hợp lệ.')};
 async function checkUpdate(manual){
  try{const u=await window.zaloweb.checkUpdate();
   if(u.available&&u.hasAssets){$('updateStatus').textContent=`Có bản ${u.version}, đang tải và cập nhật...`;await window.zaloweb.installUpdate()}
@@ -606,7 +611,7 @@ async function getNickView(onStatus){
  const sel=selectedCampaignNick();
  if(!sel)throw new Error('Bước chọn nick: chưa có nick nào. Vào mục 1 thêm proxy/nick và đăng nhập trước.');
  const {p,a}=sel;
- if(p.username&&!hasSessionPassword(p))throw new Error('Bước mật khẩu proxy: app vừa mở lại nên chưa có mật khẩu proxy của "'+p.name+'" trong bộ nhớ phiên. Vào mục 1 bấm Đăng nhập trong app, nhập mật khẩu một lần rồi quay lại tải dữ liệu.');
+ if(p.username&&!hasSessionPassword(p))throw new Error('Bước mật khẩu proxy: chưa có mật khẩu proxy đã lưu cho "'+p.name+'". Vào mục 1 bấm Đăng nhập trong app, nhập mật khẩu một lần (app lưu mã hóa) rồi quay lại tải dữ liệu.');
  let view=$('zaloWebview'),temp=false;
  if(!view||openAccountId!==a.id){
   say('Đang tự mở phiên Zalo của nick '+a.name+' (áp proxy '+p.name+')…');

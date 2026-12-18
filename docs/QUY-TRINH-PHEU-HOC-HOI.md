@@ -64,3 +64,32 @@ Mục tiêu: mỗi hạng mục sau làm nhanh hơn và chính xác hơn, bám t
 - Giữ bố cục trái cấu hình hẹp, phải dữ liệu rộng xếp trên/dưới và Lưu cuối khối trái.
 - Thêm panel **Đã thêm vào chiến dịch** để user thấy rõ số lượng và bỏ chọn, vì danh sách tương tác cần lọc kỹ trước khi lưu.
 - **Tải thành viên tương tác** thay cho tải toàn bộ thành viên: cột số lần tương tác, từ khóa khớp, tương tác gần nhất, vai trò, thành viên của nhóm; lọc số lần/từ khóa/khoảng thời gian/vai trò, tìm tên, chọn/chọn tất cả theo tập đã lọc.
+
+## Cổng bắt buộc: rà soát checklist đã chốt trước mỗi việc (18/12/2026)
+
+User nhắc lỗi quên nhiều lần. Trước **mỗi** việc, bắt buộc:
+
+1. Rà soát lại cuộc trò chuyện/checklist yêu cầu đã chốt.
+2. Gộp việc cũ chưa xong + việc mới thành một danh sách duy nhất, không làm việc mới mà bỏ sót việc cũ.
+3. Kiểm từng mục checklist trước bàn giao; mục nào chưa đạt phải ghi rõ, không bàn giao như đã xong.
+4. Phần đã giao phải ghi nhớ: không hỏi lại, không làm lại từ đầu, không đánh mất tính năng đã chốt khi sửa lỗi mới.
+
+### Checklist hiện hành
+
+- [ ] Menu 1 Tài khoản Zalo, 2 Quản Lý Zalo, 3 Bạn bè, 4 Nhóm, 5 Load nhóm theo link (phát triển sau) + Quản lý chiến dịch không đánh số nằm cuối menu.
+- [ ] Mục 1 lưu bền tất cả nick đã đăng nhập (phiên từng nick, mở lại app vẫn còn); mục 1 chỉ hiện danh sách proxy/nick/trạng thái.
+- [ ] Mục 2 Quản Lý Zalo chỉ để chat trực tiếp khi cần, chỉ mở một nick, đóng xong mới mở nick tiếp theo.
+- [ ] Proxy HTTP/SOCKS5 app tự thử cả hai và tự chọn giao thức kết nối được; nhập host:port + username + password đơn giản như tool mẫu, nhập hàng loạt 3 định dạng, tối đa 6 nick/proxy.
+- [ ] Mật khẩu proxy nhập một lần, lưu mã hóa bằng safeStorage/DPAPI trên máy user, mở lại app tự dùng không hỏi lại; chỉ hỏi khi chưa từng nhập hoặc mật khẩu sai; có nút xóa mật khẩu đã lưu; không lưu dạng rõ/localStorage.
+- [ ] QR hiện thẳng trong app bằng link `https://id.zalo.me/account?continue=https%3A%2F%2Fchat.zalo.me%2F`, sẵn quét, không qua trang giới thiệu, không mở cửa sổ rời.
+- [ ] Mục 3 Bạn bè và 4 Nhóm chỉ thêm chiến dịch, bố cục trái cấu hình/phải dữ liệu như tool mẫu, nick quay vòng chia đều.
+- [ ] Bỏ Load theo link khỏi mọi setup Bạn bè/Nhóm; mục 5 là khung chờ phát triển sau.
+- [ ] Nội dung tin nhắn nhiều mẫu quay vòng Mẫu 1 → Mẫu 2 → Mẫu 3 → Mẫu 1, không lặp một mẫu liên tục; thêm/sửa/xóa từng mẫu.
+- [ ] Tag và Mẫu tin nhắn hoạt động, lưu bền, áp mẫu vào chiến dịch.
+- [ ] Tải nhóm/bạn bè cuộn nạp toàn bộ danh sách, nhanh, hiện kết quả dần, cache trong phiên; tự mở phiên nick đã lưu, không bắt mở mục 2 trước.
+- [ ] Tải thành viên tương tác mặc định tất cả thành viên đã tương tác, bỏ phân mảnh lọc số lần/từ khóa/ngày/vai trò; tìm tên/Chọn tất cả/Thêm vào chiến dịch.
+- [ ] Quản lý chiến dịch quyết định ngày bắt đầu, giờ:phút hàng ngày, giãn cách hành động, giới hạn ngày, Chạy luôn hôm nay, quá giờ nhắc bật thủ công/bỏ qua hôm nay, chọn tất cả + thao tác hàng loạt, lưu bền, sang ngày mới reset giữ lịch sử.
+- [ ] File chạy update riêng `CapNhat-ZaloWeb.bat` ở gốc thư mục giải nén + kênh update hoạt động thật (bấm là tải bản mới, kiểm SHA-256, chép đè, mở lại, giữ dữ liệu).
+- [ ] Trước mỗi build bật tab mô phỏng để user chốt giao diện; chốt xong mới build PC cuối.
+- [ ] Bản PC chứa nội dung chính xác của từng hạng mục đã chốt, không chỉ khung mô phỏng.
+- [ ] Không bóc thành viên ẩn; hàng đợi thủ công/mô phỏng ghi rõ, chưa tự gửi/kết bạn/mời hàng loạt thật.

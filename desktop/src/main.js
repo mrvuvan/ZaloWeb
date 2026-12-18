@@ -1,4 +1,6 @@
-const { app, BrowserWindow, ipcMain, session } = require('electron');
+const { app, BrowserWindow, ipcMain, session, safeStorage } = require('electron');
+const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 const { checkForUpdate, downloadAndStage, applyUpdate } = require('./updater');
 const { testProxy, cleanHost } = require('./proxy-test');
@@ -8,6 +10,72 @@ let mainWindow;
 // chat.zalo.me hien trang gioi thieu 'Tai Zalo PC' thay vi ma QR dang nhap.
 const CHROME_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const proxyCredentials = new Map();
+
+// Mat khau proxy luu ma hoa bang safeStorage (DPAPI tren Windows) trong userData,
+// khong luu dang ro/localStorage. Mo lai app tu lay dung, khong hoi lai.
+function passwordStoreFile() { return path.join(app.getPath('userData'), 'proxy-passwords.json'); }
+function readPasswordStore() {
+  try { return JSON.parse(fs.readFileSync(passwordStoreFile(), 'utf8')) || {}; } catch (e) { return {}; }
+}
+function writePasswordStore(store) {
+  fs.mkdirSync(path.dirname(passwordStoreFile()), { recursive: true });
+  fs.writeFileSync(passwordStoreFile(), JSON.stringify(store));
+}
+// Windows: safeStorage dung DPAPI cua he dieu hanh. Neu kho he dieu hanh
+// khong kha dung (vd Linux khong keyring) thi ma hoa AES-256-GCM bang khoa
+// rieng trong userData (quyen 0600) - van khong bao gio luu dang ro.
+function fallbackKey() {
+  const file = path.join(app.getPath('userData'), 'proxy-passwords.key');
+  try { return fs.readFileSync(file); } catch (e) {}
+  const key = crypto.randomBytes(32);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, key, { mode: 0o600 });
+  return key;
+}
+function encryptValue(text) {
+  if (safeStorage.isEncryptionAvailable()) return 'ss:' + safeStorage.encryptString(text).toString('base64');
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', fallbackKey(), iv);
+  const data = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
+  return 'aes:' + Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64');
+}
+function decryptValue(value) {
+  if (value.startsWith('ss:')) return safeStorage.decryptString(Buffer.from(value.slice(3), 'base64'));
+  if (value.startsWith('aes:')) {
+    const buf = Buffer.from(value.slice(4), 'base64');
+    const decipher = crypto.createDecipheriv('aes-256-gcm', fallbackKey(), buf.subarray(0, 12));
+    decipher.setAuthTag(buf.subarray(12, 28));
+    return decipher.update(buf.subarray(28)) + decipher.final('utf8');
+  }
+  return safeStorage.decryptString(Buffer.from(value, 'base64'));
+}
+function saveProxyPassword(proxyId, password) {
+  if (!proxyId || typeof password !== 'string') return false;
+  const store = readPasswordStore();
+  store[proxyId] = encryptValue(password);
+  writePasswordStore(store);
+  return true;
+}
+function getProxyPassword(proxyId) {
+  if (!proxyId) return null;
+  const store = readPasswordStore();
+  if (!Object.prototype.hasOwnProperty.call(store, proxyId)) return null;
+  try { return decryptValue(store[proxyId]); } catch (e) { return null; }
+}
+function deleteProxyPassword(proxyId) {
+  const store = readPasswordStore();
+  if (Object.prototype.hasOwnProperty.call(store, proxyId)) { delete store[proxyId]; writePasswordStore(store); }
+  return true;
+}
+function resolveProxyPassword(config) {
+  const proxyId = config.proxyId || config.id;
+  if (typeof config.password === 'string' && config.password !== '') {
+    saveProxyPassword(proxyId, config.password);
+    return config.password;
+  }
+  const saved = getProxyPassword(proxyId);
+  return saved === null ? (config.password || '') : saved;
+}
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -39,6 +107,7 @@ app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 
 ipcMain.handle('set-proxy', async (_event, config) => {
+  config = { ...config, password: resolveProxyPassword(config) };
   const partition = `persist:zaloweb-${config.proxyId}-${config.accountId}`;
   const ses = session.fromPartition(partition);
   const host = cleanHost(config.host);
@@ -59,7 +128,14 @@ ipcMain.handle('set-proxy', async (_event, config) => {
   return { partition, proxyRules };
 });
 
-ipcMain.handle('test-proxy', async (_event, config) => testProxy(config));
+ipcMain.handle('test-proxy', async (_event, config) => testProxy({ ...config, password: resolveProxyPassword(config) }));
+ipcMain.handle('save-proxy-password', (_event, proxyId, password) => saveProxyPassword(proxyId, password));
+ipcMain.handle('delete-proxy-password', (_event, proxyId) => deleteProxyPassword(proxyId));
+ipcMain.handle('has-proxy-passwords', (_event, proxyIds) => {
+  const store = readPasswordStore(); const out = {};
+  for (const id of proxyIds || []) out[id] = Object.prototype.hasOwnProperty.call(store, id);
+  return out;
+});
 
 app.on('login', (event, _webContents, _details, authInfo, callback) => {
   if (!authInfo.isProxy) return;
