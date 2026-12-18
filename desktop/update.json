@@ -1,6 +1,6 @@
 {
-  "version": "0.5.9",
+  "version": "0.5.10",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "78cb995685966efe0d5dca21a24e9f37073c846eaf9e8484cfd64f0dba69c54f",
-  "notes": "Tai nhom that tu phien nick, khung Zalo chi o muc 2, sua vong cap nhat CapNhat."
+  "appAsarSha256": "00cebc9a1eb24300afa7f29ecc198a9cfb8f833b58a9be01664f3723ac8c1d3f",
+  "notes": "Sua loi Tai nhom: script doc hoi thoai bi throw do ky tu xuong dong trong regex; boc loi tieng Viet va thu lai khi trang tai xong."
 }
