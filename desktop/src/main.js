@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, session, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, session, safeStorage, Menu } = require('electron');
 const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
@@ -78,6 +78,7 @@ function resolveProxyPassword(config) {
 }
 
 function createWindow() {
+  Menu.setApplicationMenu(null); // bo thanh File/Edit/View/Window/Help
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,

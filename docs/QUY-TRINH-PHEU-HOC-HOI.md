@@ -93,3 +93,6 @@ User nhắc lỗi quên nhiều lần. Trước **mỗi** việc, bắt buộc:
 - [ ] Trước mỗi build bật tab mô phỏng để user chốt giao diện; chốt xong mới build PC cuối.
 - [ ] Bản PC chứa nội dung chính xác của từng hạng mục đã chốt, không chỉ khung mô phỏng.
 - [ ] Không bóc thành viên ẩn; hàng đợi thủ công/mô phỏng ghi rõ, chưa tự gửi/kết bạn/mời hàng loạt thật.
+- [ ] Đăng nhập thêm nick (tối đa 6/proxy) không bị khóa mở một nick: nick đã lưu phiên mục 1 không giữ khóa, đăng nhập nick mới tự đóng khung hiển thị cũ; chỉ mục 2 chat trực tiếp khóa một nick.
+- [ ] Tải nhóm đọc từ Danh bạ → Danh sách nhóm (đủ nhóm đã tham gia, loại khách lẻ, hiện số thành viên), không đọc chính từ danh sách hội thoại trộn chat lẻ.
+- [ ] Giao diện: bỏ thanh File/Edit/View/Window/Help của Electron; menu 1–5 cố định thanh trên cùng bên trái, Quản lý chiến dịch luôn sát bên phải thanh menu, cuộn trang vẫn hiện.

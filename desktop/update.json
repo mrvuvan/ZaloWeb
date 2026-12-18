@@ -1,6 +1,6 @@
 {
-  "version": "0.5.15",
+  "version": "0.5.17",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "c4984dd36f24ef007b6eba82f4fc5ec854ed6e8aa7205e73a1a964fd242055bb",
-  "notes": "Mat khau proxy luu ma hoa safeStorage khong hoi lai; danh sach nhom chi lay hoi thoai nhom loai chat ca nhan, hien so thanh vien; mo dung nhom bang cuon/tim kiem de tai thanh vien tuong tac; phieu checklist ra soat cuoc tro chuyen."
+  "appAsarSha256": "5a2b35eb7ff1e503b4b8631083d6159983abf23238bcba1f42e9f1efb1115498",
+  "notes": "Tai nhom tu Danh ba -> Danh sach nhom du nhom loai khach le hien so thanh vien, thanh vien tuong tac; dang nhap nick 2 khong bi khoa; bo thanh File/Edit, menu 1-5 tren cung co dinh trai, Quan ly chien dich sat phai."
 }
