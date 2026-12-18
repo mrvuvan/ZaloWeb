@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><title>ZaloWeb Desktop</title>
-<style>body{font-family:Arial,sans-serif;margin:0;background:#eef3f8;color:#172033}header{background:#062b55;color:white;padding:16px 22px}main{padding:18px}.card{background:white;border-radius:12px;padding:16px;margin-bottom:16px}input,select,button{padding:9px;margin:4px}button{background:#1266d6;color:white;border:0;border-radius:7px;cursor:pointer}.secondary{background:#e8eef7;color:#172033}webview{width:100%;height:720px;background:white;border:1px solid #cbd5e1;border-radius:10px}table{width:100%;border-collapse:collapse}.projectGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.projectCard{border:1px solid #dbe4f0;border-radius:10px;padding:14px;background:#f8fbff}.badge{display:inline-block;padding:2px 8px;border-radius:99px;background:#1266d6;color:white;font-size:12px}.badge.proposed{background:#f59e0b}.formGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.formGrid label{display:flex;flex-direction:column;gap:4px}.muted{color:#5b6b82}.twoPane{display:grid;grid-template-columns:1fr 2fr;gap:16px;align-items:start}.pane{border:1px solid #dbe4f0;border-radius:10px;padding:14px;background:#f8fbff}.pane h3{margin-top:0}.targetList{max-height:360px;overflow:auto;background:white;border:1px solid #dbe4f0;border-radius:8px;padding:8px}@media(max-width:900px){.twoPane{grid-template-columns:1fr}}td,th{border-bottom:1px solid #e5eaf1;padding:8px;text-align:left}</style></head>
+<style>body{font-family:Arial,sans-serif;margin:0;background:#eef3f8;color:#172033}header{background:#062b55;color:white;padding:16px 22px}main{padding:18px}.card{background:white;border-radius:12px;padding:16px;margin-bottom:16px}input,select,button{padding:9px;margin:4px}button{background:#1266d6;color:white;border:0;border-radius:7px;cursor:pointer}.secondary{background:#e8eef7;color:#172033}webview{width:100%;height:720px;background:white;border:1px solid #cbd5e1;border-radius:10px}table{width:100%;border-collapse:collapse}.projectGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.projectCard{border:1px solid #dbe4f0;border-radius:10px;padding:14px;background:#f8fbff}.badge{display:inline-block;padding:2px 8px;border-radius:99px;background:#1266d6;color:white;font-size:12px}.badge.proposed{background:#f59e0b}.formGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.formGrid label{display:flex;flex-direction:column;gap:4px}.muted{color:#5b6b82}.twoPane{display:grid;grid-template-columns:1fr 2fr;gap:16px;align-items:start}.pane{border:1px solid #dbe4f0;border-radius:10px;padding:14px;background:#f8fbff}.pane h3{margin-top:0}.targetList{max-height:360px;overflow:auto;background:white;border:1px solid #dbe4f0;border-radius:8px;padding:8px}@media(max-width:900px){.twoPane{grid-template-columns:1fr}}td,th{border-bottom:1px solid #e5eaf1;padding:8px;text-align:left}.tagChip{display:inline-block;padding:2px 8px;border-radius:99px;color:white;font-size:12px;margin:2px}.tagChip button{background:transparent;padding:0 2px;margin:0;font-size:12px}.req{color:#d92d20;font-weight:bold}textarea{padding:9px;margin:4px;font-family:Arial,sans-serif}</style></head>
 <body><header><h1>ZALOWEB DESKTOP</h1><nav id="mainMenu" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
 <button data-menu="account">1. Tài khoản Zalo</button>
 <button data-menu="manage" class="secondary">2. Quản Lý Zalo</button>
 <button data-menu="friends" class="secondary">3. Bạn bè</button>
-<button data-menu="groups" class="secondary">4. Nhóm</button></nav><div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.35)"><button data-menu="campaigns" class="secondary" style="width:100%;text-align:left;font-weight:bold">Quản lý chiến dịch</button></div><div style="margin-top:8px"><span id="version"></span> <button id="checkUpdate" class="secondary">Kiểm tra cập nhật</button> <span id="updateStatus"></span></div></header><main>
+<button data-menu="groups" class="secondary">4. Nhóm</button>
+<button data-menu="linkload" class="secondary">5. Load nhóm theo link (phát triển sau)</button></nav><div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.35)"><button data-menu="campaigns" class="secondary" style="width:100%;text-align:left;font-weight:bold">Quản lý chiến dịch</button></div><div style="margin-top:8px"><span id="version"></span> <button id="checkUpdate" class="secondary">Kiểm tra cập nhật</button> <span id="updateStatus"></span></div></header><main>
 <section class="card" data-section="account"><h2>1. TÀI KHOẢN ZALO — PROXY VÀ ĐĂNG NHẬP NICK</h2>
 <input id="proxyName" placeholder="Tên proxy" value="Proxy 01">
 <select id="protocol"><option>HTTP</option><option>SOCKS5</option></select>
@@ -22,6 +23,12 @@
 
 <section class="card" data-section="friends" hidden><h2>3. BẠN BÈ — THÊM CHIẾN DỊCH</h2><p>Chọn dự án để thêm chiến dịch vào Quản lý chiến dịch. Giờ chạy được quyết định tại Quản lý chiến dịch.</p><div id="friendProjects" class="projectGrid"></div></section>
 <section class="card" data-section="groups" hidden><h2>4. NHÓM — THÊM CHIẾN DỊCH</h2><p>Chọn dự án để thêm chiến dịch vào Quản lý chiến dịch. Giờ chạy được quyết định tại Quản lý chiến dịch. Chỉ dùng danh sách được quyền xem; không bóc thành viên ẩn.</p><div id="groupProjects" class="projectGrid"></div></section>
+<section class="card" data-section="linkload" hidden><h2>5. LOAD NHÓM THEO LINK <span class="badge proposed">Phát triển sau</span></h2>
+<div class="pane" style="text-align:center;padding:36px 18px">
+<p style="font-size:18px"><b>Khung chờ — phát triển sau</b></p>
+<p class="muted">Mục này dành riêng cho Load nhóm theo link trong giai đoạn sau. Hiện chưa làm chức năng: chưa có ô nhập link, chưa tải thành viên theo link.</p>
+<p class="muted">Hiện tại dùng mục 3. Bạn bè / 4. Nhóm với nick đã tham gia nhóm và tải thành viên tương tác.</p>
+</div></section>
 <section class="card" data-section="campaigns" hidden><h2>QUẢN LÝ CHIẾN DỊCH</h2>
 <p>Tất cả chiến dịch từ Bạn bè và Nhóm nằm tại đây. Dữ liệu được lưu bền trên PC; mở lại app vẫn còn. Hàng đợi hiện là thủ công/mô phỏng, chưa tự gửi/kết bạn/mời hàng loạt thật.</p>
 <div><input id="campaignSearch" placeholder="Tìm theo tên/dự án/nick">
@@ -41,10 +48,12 @@
 <div class="twoPane">
 <div class="pane" id="leftPane"><h3>Cấu hình chiến dịch</h3>
 <label>Tên chiến dịch<br><input id="campaignName" style="width:94%"></label>
-<div id="loadModeBox"></div>
-<h3>Nội dung / mẫu tin</h3>
-<textarea id="campaignContent" rows="6" style="width:94%" placeholder="Xin chào {name}, ..."></textarea>
-<div><button type="button" class="secondary" id="templateBtn">Mẫu tin</button> <label class="secondary" style="padding:9px;border-radius:7px">Ảnh <input id="campaignImage" type="file" accept="image/*" style="width:130px"></label></div>
+<div id="memberSourceNote"></div>
+<h3>Nội dung tin nhắn — nhiều mẫu quay vòng</h3>
+<p class="muted">Bấm Thêm để nhập nhiều mẫu khác nhau trong cùng chiến dịch. Khi chạy quay vòng luân phiên Mẫu 1 → Mẫu 2 → Mẫu 3 → Mẫu 1, không lặp một mẫu liên tục.</p>
+<div id="campaignContents"></div>
+<div><button type="button" id="addContentBtn">＋ Thêm mẫu tin nhắn</button> <span id="contentRotationInfo" class="muted"></span></div>
+<div><button type="button" class="secondary" id="templateBtn">Mẫu tin</button> <span id="appliedTemplateInfo" class="muted"></span> <label class="secondary" style="padding:9px;border-radius:7px">Ảnh <input id="campaignImage" type="file" accept="image/*" style="width:130px"></label></div>
 <div id="projectOptions"></div>
 <p class="muted">Ngày bắt đầu, giờ:phút chạy hàng ngày, giãn cách và giới hạn ngày được quyết định tại Quản lý chiến dịch.</p>
 <div><button id="createCampaign">Lưu — Thêm vào Quản lý chiến dịch</button></div>
@@ -73,20 +82,51 @@
 <div id="targetList" class="targetList">Bấm nút tải ở khối nick, hoặc nhập danh sách ở ô trên.</div>
 <h3>Đã thêm vào chiến dịch (<span id="selectedCount">0</span>)</h3>
 <div id="selectedPanel" class="targetList">Chưa thêm đối tượng nào.</div>
+<div style="margin-top:8px"><label>Gắn tag cho đối tượng đã chọn: <select id="assignTagSelect"></select></label> <button type="button" class="secondary" id="assignTagBtn">Gắn tag</button> <span id="assignTagStatus" class="muted"></span></div>
 </div>
 </div>
 </div>
 <h3>Trạng thái hàng đợi</h3><div id="queueStatus">Chưa có hàng đợi.</div><div id="queueRows"></div>
 </section>
+<section class="card" id="libraryScreen" hidden>
+<button id="backLibrary" class="secondary">← Quay lại</button>
+<h2 id="libraryTitle"></h2><p id="libraryDesc" class="muted"></p>
+<p><b>Chế độ hiện tại:</b> mô phỏng, dữ liệu lưu bền trên máy (localStorage). Hàng đợi vẫn thủ công/mô phỏng; không tự gửi/kết bạn/mời thật, không bóc thành viên ẩn.</p>
+<div id="tagPane" hidden>
+<div class="pane"><h3 id="tagFormTitle">Thêm Tag</h3>
+<label>Tên Tag <span class="req">*</span><br><input id="tagName" style="width:94%" placeholder="Ví dụ: Khách cũ"></label><br>
+<label>Màu<br><input id="tagColor" type="color" value="#108ee9"></label> <span class="muted">Mặc định #108ee9</span><br>
+<label>Mô tả<br><input id="tagDesc" style="width:94%" placeholder="Mô tả tag (không bắt buộc)"></label><br>
+<button id="saveTagBtn">Thêm</button> <button id="cancelTagEdit" class="secondary" hidden>Hủy sửa</button> <span id="tagStatus" class="muted"></span></div>
+<div style="margin-top:12px"><input id="tagSearch" placeholder="Tìm tag theo tên/mô tả" style="width:42%"> <span id="tagCount" class="muted"></span></div>
+<div id="tagList"></div>
+<div class="pane" style="margin-top:14px"><h3>Gắn tag cho đối tượng</h3>
+<p class="muted">Gắn cho đối tượng mẫu/đã chọn trong mô phỏng. Trong màn hình chiến dịch, chọn đối tượng vào panel “Đã thêm vào chiến dịch” rồi dùng hàng “Gắn tag cho đối tượng đã chọn”.</p>
+<label>Đối tượng <input id="tagTargetName" placeholder="Tên đối tượng, ví dụ: Bạn mẫu 01"></label>
+<label>Tag <select id="tagAssignSelect"></select></label>
+<button id="tagAssignBtn">Gắn tag</button> <span id="tagAssignStatus" class="muted"></span>
+<div id="tagAssignments" style="margin-top:8px"></div></div>
+</div>
+<div id="templatePane" hidden>
+<div class="pane"><h3 id="templateFormTitle">Thêm mẫu tin</h3>
+<label>Tên mẫu <span class="req">*</span><br><input id="templateName" style="width:94%" placeholder="Ví dụ: Chào khách cũ"></label><br>
+<label>Nội dung <span class="req">*</span><br><textarea id="templateContent" rows="5" style="width:94%" placeholder="Xin chào {name}, ..."></textarea></label><br>
+<div>Chèn biến: <button type="button" class="secondary" data-insert-var="{name}">{name}</button> <button type="button" class="secondary" data-insert-var="{full_name}">{full_name}</button></div>
+<label>Ảnh đính kèm (mô phỏng chỉ lưu tên file) <input id="templateImage" type="file" accept="image/*"></label> <span id="templateImageName" class="muted"></span><br>
+<button id="saveTemplateBtn">Thêm mẫu</button> <button id="cancelTemplateEdit" class="secondary" hidden>Hủy sửa</button> <span id="templateStatus" class="muted"></span></div>
+<div style="margin-top:12px"><input id="templateSearch" placeholder="Tìm mẫu theo tên/nội dung" style="width:42%"> <span id="templateCount" class="muted"></span></div>
+<div id="templateList"></div>
+</div>
+</section>
 <section class="card" id="webviewCard" hidden><div style="display:flex;justify-content:space-between"><h2 id="webviewTitle"></h2><button id="closeWebview">Đóng nick này</button></div><div id="webviewHost"></div></section>
 </main>
 <script>
-window.zaloweb={appVersion:async()=>'0.5.2 (mô phỏng giao diện)',checkUpdate:async()=>({available:false}),installUpdate:async()=>{},setProxy:async p=>({partition:'persist:mock-'+p.accountId})};
+window.zaloweb={appVersion:async()=>'0.5.4 (mô phỏng giao diện)',checkUpdate:async()=>({available:false}),installUpdate:async()=>{},setProxy:async p=>({partition:'persist:mock-'+p.accountId})};
 if(!localStorage.getItem('zaloweb-desktop-proxies')){
  localStorage.setItem('zaloweb-desktop-proxies',JSON.stringify([{id:'p1',name:'Proxy 01',protocol:'HTTP',host:'proxy.example.test',port:8080,username:'user1',accounts:[{id:'a1',name:'Nick 01',logged:true,phone:'09******01'},{id:'a2',name:'Nick 02',logged:true,phone:'09******02'}]}]));
  const today=new Date().toISOString().slice(0,10);
  localStorage.setItem('zaloweb-desktop-campaigns',JSON.stringify([
-  {id:'c1',name:'Bạn bè — Nhắn tin 08:30',section:'friends',projectId:'friend-message',projectName:'Nhắn tin',nickIds:['a1'],nickNames:['Nick 01'],targets:['Bạn mẫu 01','Bạn mẫu 02'],content:'Xin chào {name}',status:'waiting',paused:false,dailyLimit:50,restMinSeconds:30,restMaxSeconds:60,restSeconds:30,pauseEvery:10,dailyRepeat:true,dailyTime:'08:30',startDate:today,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),history:[],dailyDate:today,dailyDone:0,lastRunDate:'',skippedDate:'',tasks:[{target:'Bạn mẫu 01',nick:'Nick 01',content:'Xin chào Bạn mẫu 01',status:'waiting',scheduledOffsetSeconds:0},{target:'Bạn mẫu 02',nick:'Nick 01',content:'Xin chào Bạn mẫu 02',status:'waiting',scheduledOffsetSeconds:45}]},
+  {id:'c1',name:'Bạn bè — Nhắn tin 08:30',section:'friends',projectId:'friend-message',projectName:'Nhắn tin',nickIds:['a1'],nickNames:['Nick 01'],targets:['Bạn mẫu 01','Bạn mẫu 02'],content:'Xin chào {name}',contents:['Xin chào {name}, mẫu một.','Chào {name}, mẫu hai.','{name} ơi, mẫu ba.'],status:'waiting',paused:false,dailyLimit:50,restMinSeconds:30,restMaxSeconds:60,restSeconds:30,pauseEvery:10,dailyRepeat:true,dailyTime:'08:30',startDate:today,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),history:[],dailyDate:today,dailyDone:0,lastRunDate:'',skippedDate:'',tasks:[{target:'Bạn mẫu 01',nick:'Nick 01',contentIndex:0,content:'Xin chào Bạn mẫu 01, mẫu một.',status:'waiting',scheduledOffsetSeconds:0},{target:'Bạn mẫu 02',nick:'Nick 01',contentIndex:1,content:'Chào Bạn mẫu 02, mẫu hai.',status:'waiting',scheduledOffsetSeconds:45}]},
   {id:'c2',name:'Nhóm — Kết bạn quá giờ',section:'groups',projectId:'group-member-add',projectName:'Kết bạn',nickIds:['a2'],nickNames:['Nick 02'],targets:['Thành viên tương tác 01'],content:'Chào {name}',status:'waiting',paused:false,dailyLimit:50,restMinSeconds:45,restMaxSeconds:90,restSeconds:45,pauseEvery:10,dailyRepeat:true,dailyTime:'00:00',startDate:today,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),history:[],dailyDate:today,dailyDone:0,lastRunDate:'',skippedDate:'',tasks:[{target:'Thành viên tương tác 01',nick:'Nick 02',content:'Chào Thành viên tương tác 01',status:'waiting',scheduledOffsetSeconds:0}]}
  ]));
 }
@@ -182,6 +222,73 @@ let currentSection='account',currentProject=null,currentQueue=JSON.parse(localSt
 let campaigns=JSON.parse(localStorage.getItem('zaloweb-desktop-campaigns')||'[]');
 const todayKey=()=>new Date().toISOString().slice(0,10);
 function saveCampaigns(){localStorage.setItem('zaloweb-desktop-campaigns',JSON.stringify(campaigns))}
+// ===== Quản lý Tag + Mẫu tin nhắn (mô phỏng v0.5.3) =====
+function loadJson(key,fallback){try{const v=JSON.parse(localStorage.getItem(key)||'null');return v==null?fallback:v}catch(e){return fallback}}
+let tags=loadJson('zaloweb-desktop-tags',null);
+if(!Array.isArray(tags)){tags=[{id:'tag1',name:'Khách cũ',color:'#108ee9',desc:'Khách đã từng tương tác',createdAt:new Date().toISOString()},{id:'tag2',name:'Khách mới',color:'#52c41a',desc:'',createdAt:new Date().toISOString()}];localStorage.setItem('zaloweb-desktop-tags',JSON.stringify(tags))}
+let templates=loadJson('zaloweb-desktop-templates',null);
+if(!Array.isArray(templates)){templates=[{id:'tpl1',name:'Chào khách cũ',content:'Xin chào {name}, cảm ơn bạn đã tương tác. Mời bạn tham gia nhóm của chúng tôi.',imageName:'',createdAt:new Date().toISOString()},{id:'tpl2',name:'Giới thiệu nhóm',content:'Chào {full_name}, nhóm đang có nội dung mới phù hợp với bạn.',imageName:'',createdAt:new Date().toISOString()}];localStorage.setItem('zaloweb-desktop-templates',JSON.stringify(templates))}
+let tagAssignments=loadJson('zaloweb-desktop-tag-assignments',{});
+let editingTagId=null,editingTemplateId=null,libraryKind=null,libraryReturn='friends',pendingTemplate=null;
+function saveTags(){localStorage.setItem('zaloweb-desktop-tags',JSON.stringify(tags))}
+function saveTemplates(){localStorage.setItem('zaloweb-desktop-templates',JSON.stringify(templates))}
+function saveTagAssignments(){localStorage.setItem('zaloweb-desktop-tag-assignments',JSON.stringify(tagAssignments))}
+function fmtDate(iso){const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('vi-VN')}
+function tagById(id){return tags.find(t=>t.id===id)}
+function tagChipsHtml(target){const ids=tagAssignments[target]||[];return ids.map(id=>{const t=tagById(id);return t?`<span class="tagChip" style="background:${esc(t.color||'#108ee9')}">${esc(t.name)}<button type="button" data-remove-tag="${encodeURIComponent(target)}|${esc(id)}" title="Gỡ tag">×</button></span>`:''}).join('')}
+function bindRemoveTagChips(root){(root||document).querySelectorAll('[data-remove-tag]').forEach(b=>b.onclick=()=>{const [target,id]=b.dataset.removeTag.split('|');const name=decodeURIComponent(target);tagAssignments[name]=(tagAssignments[name]||[]).filter(x=>x!==id);if(!tagAssignments[name].length)delete tagAssignments[name];saveTagAssignments();renderTags();if(typeof renderSelectedPanel==='function'&&selectedTargets)renderSelectedPanel()})}
+function refreshTagSelects(){const opts=tags.length?tags.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join(''):'<option value="">(chưa có tag)</option>';for(const id of['assignTagSelect','tagAssignSelect']){const el=$(id);if(el){const cur=el.value;el.innerHTML=opts;if(tags.some(t=>t.id===cur))el.value=cur}}}
+function renderTags(){
+ const q=($('tagSearch')?.value||'').toLowerCase();
+ const rows=tags.filter(t=>!q||`${t.name} ${t.desc||''}`.toLowerCase().includes(q));
+ $('tagCount').textContent=`Tổng ${tags.length} tag · đang hiển thị ${rows.length}`;
+ $('tagList').innerHTML=rows.length?'<table><tr><th>STT</th><th>Tên Tag</th><th>Mô tả</th><th>Ngày tạo</th><th>Thao tác</th></tr>'+rows.map((t,i)=>`<tr><td>${i+1}</td><td><span class="tagChip" style="background:${esc(t.color||'#108ee9')}">${esc(t.name)}</span></td><td>${esc(t.desc||'')}</td><td>${esc(fmtDate(t.createdAt))}</td><td><button class="secondary" data-edit-tag="${esc(t.id)}">Sửa</button> <button class="secondary" data-delete-tag="${esc(t.id)}">Xóa</button></td></tr>`).join('')+'</table>':'Chưa có tag nào khớp. Bấm Thêm để tạo tag.';
+ document.querySelectorAll('[data-edit-tag]').forEach(b=>b.onclick=()=>{const t=tagById(b.dataset.editTag);if(!t)return;editingTagId=t.id;$('tagName').value=t.name;$('tagColor').value=t.color||'#108ee9';$('tagDesc').value=t.desc||'';$('tagFormTitle').textContent='Sửa Tag';$('saveTagBtn').textContent='Lưu';$('cancelTagEdit').hidden=false;$('tagStatus').textContent='Đang sửa: '+t.name});
+ document.querySelectorAll('[data-delete-tag]').forEach(b=>b.onclick=()=>{const t=tagById(b.dataset.deleteTag);if(!t||!confirm('Xóa tag "'+t.name+'"? Tag sẽ được gỡ khỏi mọi đối tượng.'))return;tags=tags.filter(x=>x.id!==t.id);for(const k of Object.keys(tagAssignments)){tagAssignments[k]=tagAssignments[k].filter(x=>x!==t.id);if(!tagAssignments[k].length)delete tagAssignments[k]}if(editingTagId===t.id)resetTagForm();saveTags();saveTagAssignments();renderTags();if(selectedTargets&&selectedTargets.size)renderSelectedPanel();$('tagStatus').textContent='Đã xóa tag '+t.name});
+ refreshTagSelects();renderTagAssignments();
+}
+function renderTagAssignments(){
+ const names=Object.keys(tagAssignments).filter(k=>(tagAssignments[k]||[]).length);
+ $('tagAssignments').innerHTML=names.length?'<table><tr><th>Đối tượng</th><th>Tag đã gắn</th></tr>'+names.map(n=>`<tr><td>${esc(n)}</td><td>${tagChipsHtml(n)}</td></tr>`).join('')+'</table>':'Chưa gắn tag cho đối tượng nào.';
+ bindRemoveTagChips($('tagAssignments'));
+}
+function resetTagForm(){editingTagId=null;$('tagName').value='';$('tagColor').value='#108ee9';$('tagDesc').value='';$('tagFormTitle').textContent='Thêm Tag';$('saveTagBtn').textContent='Thêm';$('cancelTagEdit').hidden=true}
+function assignTagToTargets(targetNames,tagId){
+ const t=tagById(tagId);if(!t)return 0;let n=0;
+ for(const name of targetNames){if(!name)continue;tagAssignments[name]=tagAssignments[name]||[];if(!tagAssignments[name].includes(tagId)){tagAssignments[name].push(tagId);n++}}
+ saveTagAssignments();return n;
+}
+function renderTemplates(){
+ const q=($('templateSearch')?.value||'').toLowerCase();
+ const rows=templates.filter(t=>!q||`${t.name} ${t.content}`.toLowerCase().includes(q));
+ $('templateCount').textContent=`Tổng ${templates.length} mẫu · đang hiển thị ${rows.length}`;
+ $('templateList').innerHTML=rows.length?'<table><tr><th>STT</th><th>Tên mẫu</th><th>Nội dung</th><th>Ảnh đính kèm</th><th>Ngày tạo</th><th>Thao tác</th></tr>'+rows.map((t,i)=>`<tr><td>${i+1}</td><td><b>${esc(t.name)}</b></td><td>${esc(t.content.length>90?t.content.slice(0,90)+'…':t.content)}</td><td>${esc(t.imageName||'—')}</td><td>${esc(fmtDate(t.createdAt))}</td><td><button data-apply-template="${esc(t.id)}">Áp vào ô nội dung</button> <button class="secondary" data-edit-template="${esc(t.id)}">Sửa</button> <button class="secondary" data-delete-template="${esc(t.id)}">Xóa</button></td></tr>`).join('')+'</table>':'Chưa có mẫu tin nào khớp. Thêm mẫu ở form trên.';
+ document.querySelectorAll('[data-apply-template]').forEach(b=>b.onclick=()=>applyTemplate(b.dataset.applyTemplate));
+ document.querySelectorAll('[data-edit-template]').forEach(b=>b.onclick=()=>{const t=templates.find(x=>x.id===b.dataset.editTemplate);if(!t)return;editingTemplateId=t.id;$('templateName').value=t.name;$('templateContent').value=t.content;$('templateImage').value='';$('templateImageName').textContent=t.imageName?'Ảnh hiện tại: '+t.imageName+' (mô phỏng chỉ lưu tên file)':'';$('templateFormTitle').textContent='Sửa mẫu tin';$('saveTemplateBtn').textContent='Lưu mẫu';$('cancelTemplateEdit').hidden=false;$('templateStatus').textContent='Đang sửa: '+t.name});
+ document.querySelectorAll('[data-delete-template]').forEach(b=>b.onclick=()=>{const t=templates.find(x=>x.id===b.dataset.deleteTemplate);if(!t||!confirm('Xóa mẫu "'+t.name+'"?'))return;templates=templates.filter(x=>x.id!==t.id);if(editingTemplateId===t.id)resetTemplateForm();saveTemplates();renderTemplates();$('templateStatus').textContent='Đã xóa mẫu '+t.name});
+}
+function resetTemplateForm(){editingTemplateId=null;$('templateName').value='';$('templateContent').value='';$('templateImage').value='';$('templateImageName').textContent='';$('templateFormTitle').textContent='Thêm mẫu tin';$('saveTemplateBtn').textContent='Thêm mẫu';$('cancelTemplateEdit').hidden=true}
+function applyTemplate(id){
+ const t=templates.find(x=>x.id===id);if(!t)return;
+ pendingTemplate={name:t.name,content:t.content,imageName:t.imageName||''};
+ addTemplateToContents(t.content);
+ $('appliedTemplateInfo').textContent='Mẫu: '+t.name+(t.imageName?' · Ảnh: '+t.imageName+' (chỉ lưu tên file)':'');
+ $('templateStatus').textContent='Đã áp mẫu "'+t.name+'" vào ô nội dung chiến dịch.';
+ if(libraryReturn==='project'){$('libraryScreen').hidden=true;$('projectScreen').hidden=false}
+ else alert('Đã áp mẫu "'+t.name+'" vào ô nội dung. Mở một dự án nhắn tin để thấy nội dung đã điền sẵn.');
+}
+function openLibrary(kind,section,returnTo){
+ libraryKind=kind;libraryReturn=returnTo||section||currentSection;
+ document.querySelectorAll('[data-section]').forEach(el=>el.hidden=true);
+ $('projectScreen').hidden=true;$('libraryScreen').hidden=false;
+ $('tagPane').hidden=kind!=='tag';$('templatePane').hidden=kind!=='template';
+ const secLabel=section==='groups'?'4. Nhóm':'3. Bạn bè';
+ $('libraryTitle').textContent=secLabel+' — '+(kind==='tag'?'Quản lý Tag':'Mẫu tin nhắn');
+ $('libraryDesc').textContent=kind==='tag'?'Gắn nhãn phân loại bạn bè/khách hàng/nhóm/thành viên.':'Lưu mẫu tin có biến {name}, {full_name} để áp vào ô nội dung chiến dịch.';
+ if(kind==='tag')renderTags();else renderTemplates();
+ $('libraryScreen').scrollIntoView({behavior:'smooth'});
+}
+
 function campaignProgress(c){return{done:c.tasks.filter(t=>t.status==='done').length,skipped:c.tasks.filter(t=>t.status==='skipped').length,waiting:c.tasks.filter(t=>t.status==='waiting').length}}
 function hhmmNow(d=new Date()){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function todayStatus(c){
@@ -207,7 +314,8 @@ function applySpacing(c){let offset=0;c.tasks.forEach((t,i)=>{t.scheduledOffsetS
 function normalizeCampaign(c){
  c.id=c.id||Date.now().toString()+Math.random();c.section=c.section||'friends';c.projectId=c.projectId||'';c.projectName=c.projectName||'';
  c.nickIds=c.nickIds||[];c.nickNames=c.nickNames||[...new Set((c.tasks||[]).map(t=>t.nick))];c.targets=c.targets||(c.tasks||[]).map(t=>t.target);
- c.content=c.content||'';c.pauseEvery=c.pauseEvery||10;c.restMinSeconds=Math.max(30,c.restMinSeconds||c.restSeconds||30);c.restMaxSeconds=Math.max(c.restMinSeconds,c.restMaxSeconds||c.restMinSeconds);c.restSeconds=c.restMinSeconds;c.nextActionAt=c.nextActionAt||'';c.dailyLimit=c.dailyLimit||50;
+ c.contents=Array.isArray(c.contents)&&c.contents.length?c.contents:[c.content||''];c.content=c.contents[0]||'';
+ (c.tasks||[]).forEach((t,i)=>{if(t.contentIndex==null)t.contentIndex=i%c.contents.length;t.contentTemplate=t.contentTemplate||c.contents[t.contentIndex%c.contents.length]||''});c.pauseEvery=c.pauseEvery||10;c.restMinSeconds=Math.max(30,c.restMinSeconds||c.restSeconds||30);c.restMaxSeconds=Math.max(c.restMinSeconds,c.restMaxSeconds||c.restMinSeconds);c.restSeconds=c.restMinSeconds;c.nextActionAt=c.nextActionAt||'';c.dailyLimit=c.dailyLimit||50;
  c.startAt=c.startAt||'';c.startDate=c.startDate||todayKey();c.lastRunDate=c.lastRunDate||'';c.skippedDate=c.skippedDate||'';c.split=c.split!==false;c.dedupe=c.dedupe!==false;c.dailyRepeat=!!c.dailyRepeat;c.dailyTime=c.dailyTime||'08:00';
  c.status=c.status||(c.paused?'paused':'waiting');c.paused=c.status==='paused';c.createdAt=c.createdAt||new Date().toISOString();c.updatedAt=c.updatedAt||c.createdAt;
  c.history=c.history||[];c.dailyDate=c.dailyDate||todayKey();c.dailyDone=c.dailyDone||0;return c;
@@ -242,7 +350,7 @@ function renderCampaigns(){
  const q=($('campaignSearch')?.value||'').toLowerCase(),sf=$('campaignSectionFilter')?.value||'',st=$('campaignStatusFilter')?.value||'';
  const rows=campaigns.filter(c=>(!sf||c.section===sf)&&(!st||c.status===st)&&(!q||`${c.name} ${c.projectName} ${c.nickNames.join(' ')}`.toLowerCase().includes(q)));
  $('campaignSummary').textContent=`Tổng ${campaigns.length} chiến dịch · đang hiển thị ${rows.length} · chạy lại hàng ngày ${campaigns.filter(c=>c.dailyRepeat).length}`;
- el.innerHTML=rows.length?'<table><tr><th><label><input type="checkbox" id="selectAllCampaignsCheck"> Chọn tất cả</label></th><th>Chiến dịch</th><th>Mục / dự án</th><th>Nick</th><th>Tiến độ</th><th>Giới hạn ngày</th><th>Ngày bắt đầu</th><th>Giờ bắt đầu hàng ngày (giờ:phút)</th><th>Giãn cách hành động (giây)</th><th>Trạng thái hôm nay</th><th>Thao tác</th></tr>'+rows.map(c=>{const pr=campaignProgress(c);return`<tr><td><input type="checkbox" data-campaign-check="${c.id}"></td><td><b>${esc(c.name)}</b><br><span class="muted">${esc(c.createdAt.slice(0,10))} → ${esc(c.updatedAt.slice(0,10))}</span></td><td>${c.section==='friends'?'Bạn bè':'Nhóm'} / ${esc(c.projectName)}</td><td>${esc(c.nickNames.join(', '))}</td><td>${pr.done} xong · ${pr.skipped} bỏ qua · ${pr.waiting} còn lại / ${c.tasks.length}</td><td>${c.dailyDone||0}/<input type="number" min="1" style="width:64px" data-daily-limit="${c.id}" value="${c.dailyLimit}"> (${esc(c.dailyDate)})</td><td><input type="date" data-start-date="${c.id}" value="${esc(c.startDate)}"></td><td><label><input type="checkbox" data-daily-repeat="${c.id}" ${c.dailyRepeat?'checked':''}> Hàng ngày</label> <input type="time" step="60" data-daily-time="${c.id}" value="${esc(c.dailyTime)}"></td><td>từ <input type="number" min="30" style="width:64px" data-rest-min="${c.id}" value="${c.restMinSeconds}"> đến <input type="number" min="30" style="width:64px" data-rest-max="${c.id}" value="${c.restMaxSeconds}">${c.nextActionAt?'<br><span class="muted">Hành động tiếp theo: '+esc(c.nextActionAt)+'</span>':''}</td><td>${esc(todayStatus(c))}</td><td><button data-run-campaign="${c.id}">Chạy luôn hôm nay</button> <button class="secondary" data-pause-campaign="${c.id}">Tạm dừng</button> <button class="secondary" data-copy-campaign="${c.id}">Sao chép</button> <button class="secondary" data-delete-campaign="${c.id}">Xóa</button></td></tr>`}).join('')+'</table>':'Chưa có chiến dịch. Tạo chiến dịch từ mục Bạn bè hoặc Nhóm.';
+ el.innerHTML=rows.length?'<table><tr><th><label><input type="checkbox" id="selectAllCampaignsCheck"> Chọn tất cả</label></th><th>Chiến dịch</th><th>Mục / dự án</th><th>Nick</th><th>Tiến độ</th><th>Giới hạn ngày</th><th>Ngày bắt đầu</th><th>Giờ bắt đầu hàng ngày (giờ:phút)</th><th>Giãn cách hành động (giây)</th><th>Trạng thái hôm nay</th><th>Thao tác</th></tr>'+rows.map(c=>{const pr=campaignProgress(c);return`<tr><td><input type="checkbox" data-campaign-check="${c.id}"></td><td><b>${esc(c.name)}</b><br><span class="muted">${esc(c.createdAt.slice(0,10))} → ${esc(c.updatedAt.slice(0,10))}</span><br><span class="muted">Mẫu quay vòng: ${rotationOrder(c.contents.length)}${nextContentLabel(c)?' · tiếp theo '+nextContentLabel(c):''}</span></td><td>${c.section==='friends'?'Bạn bè':'Nhóm'} / ${esc(c.projectName)}</td><td>${esc(c.nickNames.join(', '))}</td><td>${pr.done} xong · ${pr.skipped} bỏ qua · ${pr.waiting} còn lại / ${c.tasks.length}</td><td>${c.dailyDone||0}/<input type="number" min="1" style="width:64px" data-daily-limit="${c.id}" value="${c.dailyLimit}"> (${esc(c.dailyDate)})</td><td><input type="date" data-start-date="${c.id}" value="${esc(c.startDate)}"></td><td><label><input type="checkbox" data-daily-repeat="${c.id}" ${c.dailyRepeat?'checked':''}> Hàng ngày</label> <input type="time" step="60" data-daily-time="${c.id}" value="${esc(c.dailyTime)}"></td><td>từ <input type="number" min="30" style="width:64px" data-rest-min="${c.id}" value="${c.restMinSeconds}"> đến <input type="number" min="30" style="width:64px" data-rest-max="${c.id}" value="${c.restMaxSeconds}">${c.nextActionAt?'<br><span class="muted">Hành động tiếp theo: '+esc(c.nextActionAt)+'</span>':''}</td><td>${esc(todayStatus(c))}</td><td><button data-run-campaign="${c.id}">Chạy luôn hôm nay</button> <button class="secondary" data-pause-campaign="${c.id}">Tạm dừng</button> <button class="secondary" data-copy-campaign="${c.id}">Sao chép</button> <button class="secondary" data-delete-campaign="${c.id}">Xóa</button></td></tr>`}).join('')+'</table>':'Chưa có chiến dịch. Tạo chiến dịch từ mục Bạn bè hoặc Nhóm.';
  document.querySelectorAll('[data-run-campaign]').forEach(b=>b.onclick=()=>runCampaigns([b.dataset.runCampaign]));
  document.querySelectorAll('[data-pause-campaign]').forEach(b=>b.onclick=()=>{const c=campaigns.find(x=>x.id===b.dataset.pauseCampaign);c.status='paused';c.paused=true;c.updatedAt=new Date().toISOString();saveCampaigns();renderCampaigns()});
  document.querySelectorAll('[data-copy-campaign]').forEach(b=>b.onclick=()=>{const c=JSON.parse(JSON.stringify(campaigns.find(x=>x.id===b.dataset.copyCampaign)));c.id=Date.now().toString()+Math.random();c.name+=' (bản sao)';c.status='waiting';c.paused=false;c.createdAt=c.updatedAt=new Date().toISOString();c.tasks.forEach(t=>t.status='waiting');campaigns.push(normalizeCampaign(c));saveCampaigns();renderCampaigns()});
@@ -262,13 +370,13 @@ function dueDailyCampaigns(){
 function showSection(name){
  currentSection=name;
  document.querySelectorAll('[data-section]').forEach(el=>el.hidden=el.dataset.section!==name);
- $('projectScreen').hidden=true;
+ $('projectScreen').hidden=true;$('libraryScreen').hidden=true;
  document.querySelectorAll('[data-menu]').forEach(b=>b.classList.toggle('secondary',b.dataset.menu!==name));
 }
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>showSection(b.dataset.menu));
 function renderProjects(){
  for(const [section,el] of [['friends','friendProjects'],['groups','groupProjects']]){
-  $(el).innerHTML=PROJECTS[section].map(pr=>`<div class="projectCard"><span class="badge ${pr.main?'':'proposed'}">${pr.main?'Dự án chính':'Đề xuất thêm'}</span><h3>${esc(pr.name)}</h3><p class="muted">${esc(pr.desc)}</p><button data-project="${section}:${pr.id}">Thêm chiến dịch</button></div>`).join('');
+  $(el).innerHTML=PROJECTS[section].map(pr=>`<div class="projectCard"><span class="badge ${pr.main?'':'proposed'}">${pr.main?'Dự án chính':'Đề xuất thêm'}</span><h3>${esc(pr.name)}</h3><p class="muted">${esc(pr.desc)}</p><button data-project="${section}:${pr.id}">${/-(tag|template)$/.test(pr.id)?'Mở quản lý':'Thêm chiến dịch'}</button></div>`).join('');
  }
  document.querySelectorAll('[data-project]').forEach(b=>b.onclick=()=>{const [section,id]=b.dataset.project.split(':');openProject(section,id)});
 }
@@ -299,7 +407,10 @@ function projectKind(){
  return'generic';
 }
 function openProject(section,id){
+ if(/-tag$/.test(id)){currentSection=section;openLibrary('tag',section,section);return}
+ if(/-template$/.test(id)){currentSection=section;openLibrary('template',section,section);return}
  currentSection=section;currentProject=PROJECTS[section].find(x=>x.id===id);
+ $('libraryScreen').hidden=true;
  document.querySelectorAll('[data-section]').forEach(el=>el.hidden=true);
  $('projectScreen').hidden=false;
  $('projectTitle').textContent=(section==='friends'?'3. Bạn bè':'4. Nhóm')+' — '+currentProject.name+' — Tạo mới';
@@ -308,7 +419,7 @@ function openProject(section,id){
  loadedTargets=[];loadedGroups=[];selectedTargets=new Map();targetPage=1;
  $('campaignTargets').value='';$('targetFilter').value='';$('groupFilter').value='';
  const kind=projectKind();
- $('loadModeBox').innerHTML=kind==='member'?'<h3>Nguồn thành viên</h3><label><input type="radio" name="loadMode" value="group" checked> Load theo nhóm</label> <label><input type="radio" name="loadMode" value="link"> Load theo link</label><p class="muted">Của chúng ta tải thành viên tương tác của nhóm nick đã tham gia.</p>':'';
+ $('memberSourceNote').innerHTML=kind==='member'?'<h3>Nguồn thành viên</h3><p class="muted">Tải thành viên tương tác của nhóm nick đã tham gia: chọn nick → Tải nhóm → chọn nhóm → Tải thành viên tương tác.</p>':'';
  $('projectOptions').innerHTML=
   kind==='group-message'?'<label><input id="mentionAll" type="checkbox"> Mention @All</label> <label><input id="dedupeGroups" type="checkbox" checked> Lọc trùng nhóm</label>':
   kind==='group-join'?'<label><input id="joinAll" type="checkbox" checked> Tham gia hết</label> <label><input id="dedupeGroups" type="checkbox" checked> Lọc trùng nhóm</label>':
@@ -325,6 +436,8 @@ function openProject(section,id){
   kind==='member'?'Danh sách thành viên tương tác':
   kind==='friend'||kind==='friend-invite'?'Danh sách bạn bè':
   kind==='group-message'||kind==='group-leave'?'Danh sách nhóm đã chọn':currentProject.target;
+ renderContentEditors();
+ if(pendingTemplate){$('appliedTemplateInfo').textContent='Mẫu: '+pendingTemplate.name+(pendingTemplate.imageName?' · Ảnh: '+pendingTemplate.imageName+' (chỉ lưu tên file)':'')}
  renderCampaignNicks();renderGroupList();renderTargetList();renderSelectedPanel();renderQueue();
  $('projectScreen').scrollIntoView({behavior:'smooth'});
 }
@@ -339,8 +452,8 @@ function saveQueue(){localStorage.setItem('zaloweb-desktop-queue',JSON.stringify
 function renderQueue(){
  if(!currentQueue){$('queueStatus').textContent='Chưa có hàng đợi.';$('queueRows').innerHTML='';return}
  const q=currentQueue,done=q.tasks.filter(t=>t.status==='done').length,skip=q.tasks.filter(t=>t.status==='skipped').length,wait=q.tasks.filter(t=>t.status==='waiting').length;
- $('queueStatus').textContent=`${q.name} · ${q.projectName} · trạng thái ${q.paused?'tạm dừng':'đang chờ xử lý thủ công'} · tổng ${q.tasks.length}, đã xử lý ${done}, bỏ qua ${skip}, còn chờ ${wait}, giới hạn ${q.dailyLimit}/ngày, giãn cách ${q.restMinSeconds||q.restSeconds}–${q.restMaxSeconds||q.restSeconds} giây/hành động (quyết định tại Quản lý chiến dịch).`;
- $('queueRows').innerHTML='<table><tr><th>#</th><th>Đối tượng</th><th>Nick</th><th>Nội dung</th><th>Trạng thái</th><th></th></tr>'+q.tasks.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.target)}</td><td>${esc(t.nick)}</td><td>${esc(t.content)}</td><td>${t.status}</td><td>${t.status==='waiting'&&!q.paused?`<button data-copy-task="${i}" class="secondary">Sao chép</button> <button data-done-task="${i}">Đã xử lý</button> <button data-skip-task="${i}" class="secondary">Bỏ qua</button>`:''}</td></tr>`).join('')+'</table>';
+ $('queueStatus').textContent=`${q.name} · ${q.projectName} · trạng thái ${q.paused?'tạm dừng':'đang chờ xử lý thủ công'} · tổng ${q.tasks.length}, đã xử lý ${done}, bỏ qua ${skip}, còn chờ ${wait}, giới hạn ${q.dailyLimit}/ngày, giãn cách ${q.restMinSeconds||q.restSeconds}–${q.restMaxSeconds||q.restSeconds} giây/hành động (quyết định tại Quản lý chiến dịch) · mẫu quay vòng ${rotationOrder((q.contents||[q.content]).length)}${nextContentLabel(q)?' · mẫu tiếp theo: '+nextContentLabel(q):''}.`;
+ $('queueRows').innerHTML='<table><tr><th>#</th><th>Đối tượng</th><th>Nick</th><th>Mẫu</th><th>Nội dung</th><th>Trạng thái</th><th></th></tr>'+q.tasks.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.target)}</td><td>${esc(t.nick)}</td><td>Mẫu ${(t.contentIndex??i%(q.contents||[1]).length)+1}</td><td>${esc(t.content)}</td><td>${t.status}</td><td>${t.status==='waiting'&&!q.paused?`<button data-copy-task="${i}" class="secondary">Sao chép</button> <button data-done-task="${i}">Đã xử lý</button> <button data-skip-task="${i}" class="secondary">Bỏ qua</button>`:''}</td></tr>`).join('')+'</table>';
  document.querySelectorAll('[data-copy-task]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(q.tasks[+b.dataset.copyTask].content));
  document.querySelectorAll('[data-done-task]').forEach(b=>b.onclick=()=>{q.tasks[+b.dataset.doneTask].status='done';q.dailyDone=(q.dailyDone||0)+1;if(!q.tasks.some(t=>t.status==='waiting'))q.status='done';saveQueue();renderQueue()});
  document.querySelectorAll('[data-skip-task]').forEach(b=>b.onclick=()=>{q.tasks[+b.dataset.skipTask].status='skipped';saveQueue();renderQueue()});
@@ -380,7 +493,8 @@ function renderTargetList(){
 }
 function renderSelectedPanel(){
  $('selectedCount').textContent=selectedTargets.size;
- $('selectedPanel').innerHTML=selectedTargets.size?'<table><tr><th>Đối tượng đã thêm</th><th>Chi tiết</th><th></th></tr>'+[...selectedTargets.values()].map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.role||x.category||'')} ${x.interactions?'· '+x.interactions+' tương tác':''} ${x.group?'· '+esc(x.group):''}</td><td><button class="secondary" data-remove-selected="${esc(x.name)}">Bỏ chọn</button></td></tr>`).join('')+'</table>':'Chưa thêm đối tượng nào.';
+ $('selectedPanel').innerHTML=selectedTargets.size?'<table><tr><th>Đối tượng đã thêm</th><th>Chi tiết</th><th>Tag</th><th></th></tr>'+[...selectedTargets.values()].map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.role||x.category||'')} ${x.interactions?'· '+x.interactions+' tương tác':''} ${x.group?'· '+esc(x.group):''}</td><td>${tagChipsHtml(x.name)||'<span class="muted">—</span>'}</td><td><button class="secondary" data-remove-selected="${esc(x.name)}">Bỏ chọn</button></td></tr>`).join('')+'</table>':'Chưa thêm đối tượng nào.';
+ bindRemoveTagChips($('selectedPanel'));refreshTagSelects();
  document.querySelectorAll('[data-remove-selected]').forEach(b=>b.onclick=()=>{selectedTargets.delete(b.dataset.removeSelected);renderTargetList();renderSelectedPanel()});
 }
 function renderGroupList(){
@@ -416,7 +530,67 @@ $('addSelectedBtn').onclick=()=>{
  renderTargetList();renderSelectedPanel();
  alert(`Đã thêm ${selectedTargets.size} đối tượng vào chiến dịch.`);
 };
-$('templateBtn').onclick=()=>{$('campaignContent').value='Xin chào {name}, cảm ơn bạn đã tương tác. Mời bạn tham gia nhóm của chúng tôi.'};
+$('templateBtn').onclick=()=>openLibrary('template',currentSection,'project');
+$('backLibrary').onclick=()=>{if(libraryReturn==='project'&&currentProject){$('libraryScreen').hidden=true;$('projectScreen').hidden=false}else showSection(libraryReturn==='project'?currentSection:libraryReturn)};
+$('saveTagBtn').onclick=()=>{
+ const name=$('tagName').value.trim();
+ if(!name)return alert('Tên Tag là bắt buộc.');
+ if(tags.some(t=>t.id!==editingTagId&&t.name.toLowerCase()===name.toLowerCase()))return alert('Đã có tag tên "'+name+'".');
+ if(editingTagId){const t=tagById(editingTagId);t.name=name;t.color=$('tagColor').value||'#108ee9';t.desc=$('tagDesc').value.trim();$('tagStatus').textContent='Đã lưu tag '+name}
+ else{tags.push({id:'tag'+Date.now().toString()+Math.random().toString(36).slice(2,6),name,color:$('tagColor').value||'#108ee9',desc:$('tagDesc').value.trim(),createdAt:new Date().toISOString()});$('tagStatus').textContent='Đã thêm tag '+name}
+ saveTags();resetTagForm();renderTags();if(selectedTargets.size)renderSelectedPanel();
+};
+$('cancelTagEdit').onclick=()=>{resetTagForm();$('tagStatus').textContent=''};
+$('tagSearch').oninput=renderTags;
+$('tagAssignBtn').onclick=()=>{
+ const name=$('tagTargetName').value.trim(),tagId=$('tagAssignSelect').value;
+ if(!name)return alert('Nhập tên đối tượng cần gắn tag.');
+ if(!tagId)return alert('Chưa có tag để gắn. Thêm tag trước.');
+ const n=assignTagToTargets([name],tagId);
+ $('tagAssignStatus').textContent=n?`Đã gắn tag cho ${name}.`:`${name} đã có tag này rồi.`;
+ renderTagAssignments();if(selectedTargets.size)renderSelectedPanel();
+};
+$('assignTagBtn').onclick=()=>{
+ const tagId=$('assignTagSelect').value;
+ if(!selectedTargets.size)return alert('Chưa có đối tượng đã chọn. Tích chọn rồi bấm Thêm vào chiến dịch trước.');
+ if(!tagId)return alert('Chưa có tag để gắn. Mở Quản lý Tag để thêm tag trước.');
+ const n=assignTagToTargets([...selectedTargets.keys()],tagId);
+ $('assignTagStatus').textContent=`Đã gắn tag cho ${n}/${selectedTargets.size} đối tượng đã chọn.`;
+ renderSelectedPanel();
+};
+$('saveTemplateBtn').onclick=()=>{
+ const name=$('templateName').value.trim(),content=$('templateContent').value.trim();
+ if(!name)return alert('Tên mẫu là bắt buộc.');
+ if(!content)return alert('Nội dung mẫu là bắt buộc.');
+ if(templates.some(t=>t.id!==editingTemplateId&&t.name.toLowerCase()===name.toLowerCase()))return alert('Đã có mẫu tên "'+name+'".');
+ const file=$('templateImage').files&&$('templateImage').files[0];
+ if(editingTemplateId){const t=templates.find(x=>x.id===editingTemplateId);t.name=name;t.content=content;if(file)t.imageName=file.name;$('templateStatus').textContent='Đã lưu mẫu '+name}
+ else{templates.push({id:'tpl'+Date.now().toString()+Math.random().toString(36).slice(2,6),name,content,imageName:file?file.name:'',createdAt:new Date().toISOString()});$('templateStatus').textContent='Đã thêm mẫu '+name}
+ saveTemplates();resetTemplateForm();renderTemplates();
+};
+$('cancelTemplateEdit').onclick=()=>{resetTemplateForm();$('templateStatus').textContent=''};
+$('templateSearch').oninput=renderTemplates;
+$('templateImage').onchange=()=>{const f=$('templateImage').files[0];$('templateImageName').textContent=f?'Ảnh: '+f.name+' (mô phỏng chỉ lưu tên file)':''};
+document.querySelectorAll('[data-insert-var]').forEach(b=>b.onclick=()=>{const ta=$('templateContent');const v=b.dataset.insertVar;const pos=ta.selectionStart??ta.value.length;ta.value=ta.value.slice(0,pos)+v+ta.value.slice(ta.selectionEnd??pos);ta.focus()});
+renderTags();renderTemplates();
+// ===== Nhiều mẫu tin nhắn quay vòng trong một chiến dịch =====
+let campaignContents=[''];
+function rotationOrder(n){if(n<=1)return'Mẫu 1';return Array.from({length:n},(_,i)=>'Mẫu '+(i+1)).join(' → ')+' → Mẫu 1'}
+function nextContentLabel(c){const t=(c.tasks||[]).find(x=>x.status==='waiting');return t?'Mẫu '+(((t.contentIndex||0)%(c.contents||[1]).length)+1):''}
+function collectContents(){const vals=[...document.querySelectorAll('.campaign-content-input')].map(x=>x.value);if(vals.length)campaignContents=vals;return campaignContents.map(x=>x.trim()).filter(Boolean)}
+function renderContentEditors(){
+ const box=$('campaignContents');if(!box)return;
+ if(!campaignContents.length)campaignContents=[''];
+ box.innerHTML=campaignContents.map((v,i)=>`<div class="pane" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center"><b>Mẫu ${i+1}</b><button type="button" class="secondary" data-remove-content="${i}" ${campaignContents.length<=1?'disabled':''}>Xóa mẫu ${i+1}</button></div><textarea ${i===0?'id="campaignContent" ':''}class="campaign-content-input" data-content-index="${i}" rows="4" style="width:94%" placeholder="Xin chào {name}, ... (mẫu ${i+1})">${esc(v)}</textarea></div>`).join('');
+ document.querySelectorAll('.campaign-content-input').forEach(x=>x.oninput=()=>{campaignContents[+x.dataset.contentIndex]=x.value;updateContentRotationInfo()});
+ document.querySelectorAll('[data-remove-content]').forEach(b=>b.onclick=()=>{collectContentsRaw();campaignContents.splice(+b.dataset.removeContent,1);if(!campaignContents.length)campaignContents=[''];renderContentEditors()});
+ updateContentRotationInfo();
+}
+function collectContentsRaw(){const vals=[...document.querySelectorAll('.campaign-content-input')].map(x=>x.value);if(vals.length)campaignContents=vals}
+function updateContentRotationInfo(){const el=$('contentRotationInfo');if(!el)return;const n=Math.max(1,campaignContents.filter(x=>x.trim()).length);el.textContent='Thứ tự quay vòng: '+rotationOrder(n)+' · mẫu tiếp theo khi tạo hàng đợi: Mẫu 1'}
+function addTemplateToContents(content){collectContentsRaw();const empty=campaignContents.findIndex(x=>!x.trim());if(empty>=0)campaignContents[empty]=content;else campaignContents.push(content);renderContentEditors()}
+$('addContentBtn').onclick=()=>{collectContentsRaw();campaignContents.push('');renderContentEditors();const inputs=document.querySelectorAll('.campaign-content-input');inputs[inputs.length-1]?.focus()};
+renderContentEditors();
 $('createCampaign').onclick=()=>{
  if(!currentProject)return;
  let targets=[...selectedTargets.keys()];
@@ -426,9 +600,9 @@ $('createCampaign').onclick=()=>{
  const nicks=proxies.flatMap(p=>p.accounts).filter(a=>nickIds.includes(a.id));
  if(!targets.length)return alert('Tải/chọn ít nhất một đối tượng rồi bấm Thêm vào chiến dịch.');
  if(!nicks.length)return alert('Chọn ít nhất một nick tham gia.');
- const content=$('campaignContent').value.trim();
- currentQueue=normalizeCampaign({id:Date.now().toString()+Math.random(),name:$('campaignName').value.trim()||currentProject.name,section:currentSection,projectId:currentProject.id,projectName:currentProject.name,nickIds,nickNames:nicks.map(a=>a.name),targets,content,paused:false,status:'waiting',dailyLimit:50,restSeconds:30,restMinSeconds:30,restMaxSeconds:60,pauseEvery:10,startAt:'08:00',startDate:todayKey(),split:$('splitAccounts').checked,dedupe:$('dedupeTargets').checked,dailyRepeat:true,dailyTime:'08:00',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),history:[{date:todayKey(),at:new Date().toISOString(),note:'Tạo chiến dịch'}],dailyDate:todayKey(),dailyDone:0,
- tasks:targets.map((target,i)=>({target,nick:$('splitAccounts').checked?nicks[i%nicks.length].name:nicks[0].name,content:content.replaceAll('{name}',target).replaceAll('{full_name}',target),status:'waiting'}))});
+ const contents=collectContents().length?collectContents():[''];const content=contents[0];
+ currentQueue=normalizeCampaign({id:Date.now().toString()+Math.random(),name:$('campaignName').value.trim()||currentProject.name,section:currentSection,projectId:currentProject.id,projectName:currentProject.name,nickIds,nickNames:nicks.map(a=>a.name),targets,content,contents,paused:false,status:'waiting',dailyLimit:50,restSeconds:30,restMinSeconds:30,restMaxSeconds:60,pauseEvery:10,startAt:'08:00',startDate:todayKey(),split:$('splitAccounts').checked,dedupe:$('dedupeTargets').checked,dailyRepeat:true,dailyTime:'08:00',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),history:[{date:todayKey(),at:new Date().toISOString(),note:'Tạo chiến dịch'}],dailyDate:todayKey(),dailyDone:0,
+ tasks:targets.map((target,i)=>{const contentIndex=i%contents.length;return{target,nick:$('splitAccounts').checked?nicks[i%nicks.length].name:nicks[0].name,contentIndex,contentTemplate:contents[contentIndex],content:contents[contentIndex].replaceAll('{name}',target).replaceAll('{full_name}',target),status:'waiting'}})});
  saveQueue();renderQueue();showSection('campaigns');renderCampaigns();alert('Đã thêm chiến dịch vào Quản lý chiến dịch. Tại đó bạn đặt ngày bắt đầu, giờ:phút, giãn cách và giới hạn ngày.');
 };
 $('pauseCampaign').onclick=()=>{if(currentQueue){currentQueue.paused=!currentQueue.paused;currentQueue.status=currentQueue.paused?'paused':'running';$('pauseCampaign').textContent=currentQueue.paused?'Tiếp tục':'Tạm dừng';saveQueue();renderQueue()}};
