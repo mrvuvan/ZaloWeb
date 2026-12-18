@@ -1,6 +1,6 @@
 {
-  "version": "0.5.8",
+  "version": "0.5.9",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "5b59e081f4e1e726b421f7211e382793f9d3b862d80465b89a54c11f657f8b4f",
-  "notes": "Sua vong cap nhat: CapNhat tai truc tiep tu repo, kiem SHA-256, thay app.asar, giu du lieu phien/chien dich."
+  "appAsarSha256": "78cb995685966efe0d5dca21a24e9f37073c846eaf9e8484cfd64f0dba69c54f",
+  "notes": "Tai nhom that tu phien nick, khung Zalo chi o muc 2, sua vong cap nhat CapNhat."
 }
