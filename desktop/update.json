@@ -1,6 +1,6 @@
 {
-  "version": "0.5.44",
+  "version": "0.5.45",
   "appAsarB64Url": "https://raw.githubusercontent.com/mrvuvan/ZaloWeb/main/desktop/app.asar.b64.txt",
-  "appAsarSha256": "5821777bd607db0a6ba5bb76f10be7ceafe9b1cae85398e88773b70738300baa",
-  "notes": "Don gian hoa: bo Quan ly chien dich; nut Tai va tao hanh dong quet ngam, thay nguoi tuong tac nao tao ngay hanh dong nhap (loai trung/mention), quet xong bo tich/chon thu cong roi bam Gui hanh dong; chuan bi/mo dung nguoi chay ngam, chi hien khung Zalo khi can bam nut cuoi hoac Kiem tra bao mat/QR; khoa 50 luot/ngay/nick."
+  "appAsarSha256": "d5dc8576f5fd4220811f9c0807e245f5b3cd1a3ba48b5c573ce689e3942aca4b",
+  "notes": "Bo khoa cung 50 luot/ngay/nick: khong khoa so luot/ngay, nhan tin ban be thoai mai; ket ban/moi nguoi la tu 50 luot hom nay chi canh bao nhe, khong chan gui thu cong. Giu luong Tai va tao hanh dong chay ngam, user bam nut cuoi."
 }

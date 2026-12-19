@@ -147,7 +147,7 @@ table{border-collapse:separate;border-spacing:0}th{color:#52677d;font-weight:600
 <section class="card" id="projectScreen" hidden>
 <button id="backProjects" class="secondary">← Quay lại danh sách dự án</button>
 <h2 id="projectTitle"></h2><p id="projectDesc" class="muted"></p>
-<p><b>Luồng đơn giản:</b> soạn mẫu tin bên trái → bấm <b>Tải và tạo hành động</b>: quét ngầm thấy người tương tác nào tạo ngay hành động nháp cho người đó → quét xong bỏ tích/chọn thủ công trong danh sách hành động → bấm <b>Gửi hành động</b>. App mở lần lượt đúng người trong phiên Zalo Web, soạn/sao chép sẵn nội dung, viền nút Kết bạn/Gửi/Mời; bạn bấm nút cuối cho từng người rồi Xong/Lỗi/Bỏ qua. Khóa tối đa <b>50 lượt/ngày/nick</b>. Chỉ dùng danh sách được quyền xem/tương tác công khai; không bóc thành viên ẩn.</p>
+<p><b>Luồng đơn giản:</b> soạn mẫu tin bên trái → bấm <b>Tải và tạo hành động</b>: quét ngầm thấy người tương tác nào tạo ngay hành động nháp cho người đó → quét xong bỏ tích/chọn thủ công trong danh sách hành động → bấm <b>Gửi hành động</b>. App mở lần lượt đúng người trong phiên Zalo Web, soạn/sao chép sẵn nội dung, viền nút Kết bạn/Gửi/Mời; bạn bấm nút cuối cho từng người rồi Xong/Lỗi/Bỏ qua. Không khóa số lượt/ngày; nhắn tin với bạn bè thoải mái, hành động với người lạ/kết bạn app chỉ hiện cảnh báo nhẹ, không chặn. Chỉ dùng danh sách được quyền xem/tương tác công khai; không bóc thành viên ẩn.</p>
 <div class="twoPane">
 <div class="pane" id="leftPane"><h3>Thiết lập hành động</h3>
 <label>Tên hành động<br><input id="campaignName" type="text" autocomplete="off" placeholder="Nhập tên hành động…" style="width:94%"></label><div class="muted" id="campaignNameHint">Gõ tên tại đây, app tự lưu nháp; mở lại dự án vẫn còn tên đã gõ.</div>
@@ -158,7 +158,7 @@ table{border-collapse:separate;border-spacing:0}th{color:#52677d;font-weight:600
 <div><button type="button" id="addContentBtn">＋ Thêm mẫu tin nhắn</button> <span id="contentRotationInfo" class="muted"></span></div>
 <div><button type="button" class="secondary" id="templateBtn">Mẫu tin</button> <span id="appliedTemplateInfo" class="muted"></span> <label class="secondary" style="padding:9px;border-radius:7px">Ảnh <input id="campaignImage" type="file" accept="image/*" style="width:130px"></label></div>
 <div id="projectOptions"></div>
-<p class="muted">Giãn cách 30–60 giây/hành động, khóa tối đa 50 lượt/ngày/nick. Không còn Quản lý chiến dịch/lịch chạy.</p>
+<p class="muted">Giãn cách 30–60 giây/hành động, không khóa số lượt/ngày (người lạ/kết bạn chỉ cảnh báo nhẹ). Không còn Quản lý chiến dịch/lịch chạy.</p>
 <p class="muted">Soạn mẫu tin ở trên, tích chọn người bên phải, rồi bấm <b>Tải và tạo hành động</b> bên phải; quét xong bỏ tích/chọn thủ công rồi bấm <b>Gửi hành động</b>.</p><p id="actionStatus" class="muted" style="white-space:pre-wrap"></p>
 <div><button id="pauseCampaign" class="secondary">Tạm dừng</button> <button id="cancelCampaign" class="secondary">Hủy việc còn chờ</button></div>
 </div>
@@ -411,7 +411,7 @@ let currentSection='account',currentProject=null,currentQueue=JSON.parse(localSt
 let campaigns=JSON.parse(localStorage.getItem('zaloweb-desktop-campaigns')||'[]');
 const todayKey=()=>new Date().toISOString().slice(0,10);
 function saveCampaigns(){localStorage.setItem('zaloweb-desktop-campaigns',JSON.stringify(campaigns))}
-const DAILY_CAP_PER_NICK=50;
+const STRANGER_WARN_PER_NICK=50; // chi canh bao nhe khi ket ban/nguoi la vuot moc nay, KHONG khoa chan (user chot 19/12/2026)
 function nickDailyStore(){let d=loadJsonSafe('zaloweb-nick-daily',null);if(!d||d.date!==todayKey())d={date:todayKey(),counts:{}};return d}
 function loadJsonSafe(k,f){try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?f:v}catch(e){return f}}
 function nickDailyCount(nick){return nickDailyStore().counts[nick||'']||0}
@@ -517,8 +517,7 @@ function tickScheduler(){
  for(const c of campaigns){
   if(c.status!=='running'||c.paused)continue;
   if(c.tasks.some(t=>t.status==='ready'))continue;
-  const next=c.tasks.find(t=>t.status==='waiting'&&nickDailyCount(t.nick)<DAILY_CAP_PER_NICK);if(!next)continue;
-  if((c.dailyDone||0)>=(c.dailyLimit||50)){if(c.nextActionAt){c.nextActionAt='';changed=true}continue}
+  const next=c.tasks.find(t=>t.status==='waiting');if(!next)continue;
   const due=c.nextActionAt?Date.parse(c.nextActionAt):0;
   if(!due||due<=now){
    next.status='ready';next.readyAt=new Date(now).toISOString();next.dueAt=c.nextActionAt||next.readyAt;
@@ -549,7 +548,6 @@ function tickScheduler(){
 function scheduleNextAfterMark(c){
  if(c.status!=='running')return;
  if(!c.tasks.some(t=>t.status==='waiting')){c.nextActionAt='';return}
- if((c.dailyDone||0)>=(c.dailyLimit||50)){c.nextActionAt='';c.history.push({date:todayKey(),at:new Date().toISOString(),note:'Đã đạt giới hạn ngày '+c.dailyDone+'/'+c.dailyLimit+' — việc còn lại chờ ngày mới'});return}
  const sec=spacingSeconds(c);
  c.nextActionAt=new Date(Date.now()+sec*1000).toISOString();
  c.history.push({date:todayKey(),at:new Date().toISOString(),note:'Việc tiếp theo đến hạn sau giãn cách '+sec+' giây'});
@@ -558,7 +556,7 @@ function normalizeCampaign(c){
  c.id=c.id||Date.now().toString()+Math.random();c.section=c.section||'friends';c.projectId=c.projectId||'';c.projectName=c.projectName||'';
  c.nickIds=c.nickIds||[];c.nickNames=c.nickNames||[...new Set((c.tasks||[]).map(t=>t.nick))];c.targets=c.targets||(c.tasks||[]).map(t=>t.target);
  c.contents=Array.isArray(c.contents)&&c.contents.length?c.contents:[c.content||''];c.content=c.contents[0]||'';
- (c.tasks||[]).forEach((t,i)=>{if(t.contentIndex==null)t.contentIndex=i%c.contents.length;t.contentTemplate=t.contentTemplate||c.contents[t.contentIndex%c.contents.length]||'';t.readyAt=t.readyAt||'';t.dueAt=t.dueAt||''});c.pauseEvery=c.pauseEvery||10;c.restMinSeconds=Math.max(30,c.restMinSeconds||c.restSeconds||30);c.restMaxSeconds=Math.max(c.restMinSeconds,c.restMaxSeconds||c.restMinSeconds);c.restSeconds=c.restMinSeconds;c.nextActionAt=c.nextActionAt||'';c.dailyLimit=Math.min(50,Math.max(1,c.dailyLimit||50));
+ (c.tasks||[]).forEach((t,i)=>{if(t.contentIndex==null)t.contentIndex=i%c.contents.length;t.contentTemplate=t.contentTemplate||c.contents[t.contentIndex%c.contents.length]||'';t.readyAt=t.readyAt||'';t.dueAt=t.dueAt||''});c.pauseEvery=c.pauseEvery||10;c.restMinSeconds=Math.max(30,c.restMinSeconds||c.restSeconds||30);c.restMaxSeconds=Math.max(c.restMinSeconds,c.restMaxSeconds||c.restMinSeconds);c.restSeconds=c.restMinSeconds;c.nextActionAt=c.nextActionAt||'';c.dailyLimit=0; // 0 = khong khoa so luot/ngay
  c.startAt=c.startAt||'';c.startDate=c.startDate||todayKey();c.lastRunDate=c.lastRunDate||'';c.skippedDate=c.skippedDate||'';c.split=c.split!==false;c.dedupe=c.dedupe!==false;c.dailyRepeat=!!c.dailyRepeat;c.dailyTime=c.dailyTime||'08:00';
  c.status=c.status||(c.paused?'paused':'waiting');c.paused=c.status==='paused';c.createdAt=c.createdAt||new Date().toISOString();c.updatedAt=c.updatedAt||c.createdAt;
  c.history=c.history||[];c.dailyDate=c.dailyDate||todayKey();c.dailyDone=c.dailyDone||0;c.runMode=c.runMode||'';c.immediateRunAt=c.immediateRunAt||'';return c;
@@ -585,7 +583,6 @@ function selectedCampaignIds(){document.querySelectorAll('[data-campaign-check]'
 function runCampaigns(ids,silent=false,mode='today'){
  let n=0,blockedLimit=0;const now=new Date();const immediate=mode==='immediate';
  for(const c of campaigns){resetDailyIfNeeded(c);if(!ids.includes(c.id)||c.status==='cancelled'||campaignProgress(c).pending<=0)continue;
-  if((c.dailyDone||0)>=(c.dailyLimit||50)){blockedLimit++;continue}
   c.status='running';c.paused=false;c.lastRunDate=todayKey();c.skippedDate='';c.runMode=immediate?'immediate':mode;
   if(immediate){c.immediateRunAt=now.toISOString();if(c.startDate&&todayKey()<c.startDate)c.startDate=todayKey()}
   c.nextActionAt=now.toISOString();applySpacing(c);c.updatedAt=now.toISOString();selectedCampaignId=c.id;
@@ -611,15 +608,14 @@ function campaignResultsHtml(c){
  return `<div class="campResults"><b>📊 Kết quả — đã xử lý ${pr.done+pr.failed+pr.skipped}/${c.tasks.length} (${pct}%)</b>
  ${readyTask?'<div class="readyBanner">⏸ ĐANG CHỜ BẠN xử lý thủ công: <b>'+esc(readyTask.target)+'</b>'+(readyTask.readyAt?' <span data-ready-since="'+esc(readyTask.readyAt)+'"></span>':'')+'<br><span style="font-weight:normal">Việc này <b>không tự chạy</b> — app không tự gửi/kết bạn/mời hàng loạt thật. Bấm <b>▶ Xử lý ngay</b> để app mở đúng người/hồ sơ/khung chat trong phiên Zalo Web của nick và sao chép sẵn lời chào đã thay tên. Bạn tự bấm <b>Kết bạn/Gửi</b> trong Zalo, rồi đánh dấu ✅ Xong / ❌ Báo lỗi / ⏭ Bỏ qua; việc tiếp theo tự đến hạn sau giãn cách giây và tự mở nếu bạn vẫn đang trong phiên xử lý này.</span><br><button data-task-open="'+c.id+'|'+c.tasks.indexOf(readyTask)+'" style="font-weight:bold;margin-top:6px">▶ Xử lý ngay: mở đúng người / hồ sơ / khung chat</button></div>':''}
  ${c.status==='running'&&!readyTask&&pr.waiting&&c.nextActionAt?'<p class="muted" data-next-countdown="'+c.id+'">Hành động tiếp theo: '+esc(new Date(c.nextActionAt).toLocaleString('vi-VN'))+'</p>':''}
- ${c.status==='running'&&!readyTask&&pr.waiting&&(c.dailyDone||0)>=(c.dailyLimit||50)?'<p style="color:#991b1b"><b>Đã đạt giới hạn ngày '+c.dailyDone+'/'+c.dailyLimit+' — việc còn lại chờ ngày mới.</b></p>':''}
  <div class="campBar"><i style="width:${pct}%"></i></div>
- <div class="campChips"><span class="campChip">✅ Thành công: ${pr.done}</span><span class="campChip">❌ Lỗi: ${pr.failed}</span><span class="campChip">⏭ Bỏ qua: ${pr.skipped}</span><span class="campChip">🟢 Sẵn sàng: ${pr.ready}</span><span class="campChip">⏳ Còn chờ: ${pr.waiting}</span><span class="campChip">Hôm nay: ${c.dailyDone||0}/${c.dailyLimit}</span></div>
+ <div class="campChips"><span class="campChip">✅ Thành công: ${pr.done}</span><span class="campChip">❌ Lỗi: ${pr.failed}</span><span class="campChip">⏭ Bỏ qua: ${pr.skipped}</span><span class="campChip">🟢 Sẵn sàng: ${pr.ready}</span><span class="campChip">⏳ Còn chờ: ${pr.waiting}</span><span class="campChip">Hôm nay đã xử lý: ${c.dailyDone||0} (không khóa)</span></div>
  ${pr.failed?'<p style="color:#991b1b"><b>Có '+pr.failed+' hành động lỗi — lý do từng người ở cột “Lý do lỗi” bên dưới.</b></p>':''}
  <div style="max-height:340px;overflow:auto"><table><tr><th>#</th><th>Người</th><th>Nick</th><th>Mẫu</th><th>Kết quả</th><th>Thời gian</th><th>Lý do lỗi / ghi chú</th><th>Đánh dấu</th></tr>${rows||'<tr><td colspan="8">Chưa có người nào trong chiến dịch.</td></tr>'}</table></div>
  ${hist?'<details class="campFold"><summary>Nhật ký chiến dịch</summary><ul>'+hist+'</ul></details>':''}</div>`;
 }
 function campaignMetaHtml(c,pr){
- return `<div class="campMeta"><span>${c.section==='friends'?'Bạn bè':'Nhóm'} / ${esc(c.projectName)}</span><span>Nick: ${esc(c.nickNames.join(', ')||'—')}</span><span>Mẫu quay vòng: ${rotationOrder(c.contents.length)}${nextContentLabel(c)?' · tiếp theo '+nextContentLabel(c):''}</span><span>Hôm nay ${c.dailyDone||0}/${c.dailyLimit}</span>${pr.ready?'<span>🟢 '+pr.ready+' việc sẵn sàng xử lý thủ công</span>':''}${c.status==='running'&&!pr.ready&&pr.waiting&&c.nextActionAt?'<span data-next-countdown="'+c.id+'">Hành động tiếp theo: '+esc(new Date(c.nextActionAt).toLocaleString('vi-VN'))+'</span>':''}</div>`;
+ return `<div class="campMeta"><span>${c.section==='friends'?'Bạn bè':'Nhóm'} / ${esc(c.projectName)}</span><span>Nick: ${esc(c.nickNames.join(', ')||'—')}</span><span>Mẫu quay vòng: ${rotationOrder(c.contents.length)}${nextContentLabel(c)?' · tiếp theo '+nextContentLabel(c):''}</span><span>Hôm nay đã xử lý ${c.dailyDone||0} (không khóa)</span>${pr.ready?'<span>🟢 '+pr.ready+' việc sẵn sàng xử lý thủ công</span>':''}${c.status==='running'&&!pr.ready&&pr.waiting&&c.nextActionAt?'<span data-next-countdown="'+c.id+'">Hành động tiếp theo: '+esc(new Date(c.nextActionAt).toLocaleString('vi-VN'))+'</span>':''}</div>`;
 }
 function campaignDetailHtml(c){
  const pr=campaignProgress(c),status=todayStatus(c),badgeCls=c.status==='running'?'running':c.status==='paused'?'paused':c.status==='done'?'done':c.status==='cancelled'?'cancelled':'';
@@ -638,7 +634,7 @@ function campaignDetailHtml(c){
    <div class="campSettings">
     <label>Ngày bắt đầu<input type="date" data-start-date="${c.id}" value="${esc(c.startDate)}"></label>
     <label>Giờ bắt đầu hàng ngày (giờ:phút)<span><label style="display:inline;font-weight:normal"><input type="checkbox" data-daily-repeat="${c.id}" ${c.dailyRepeat?'checked':''}> Hàng ngày</label> <input type="time" step="60" data-daily-time="${c.id}" value="${esc(c.dailyTime)}"></span></label>
-    <label>Giới hạn ngày (đã làm ${c.dailyDone||0})<input type="number" min="1" data-daily-limit="${c.id}" value="${c.dailyLimit}"></label>
+    <label>Số lượt/ngày<input type="text" value="Không khóa (đã làm ${c.dailyDone||0})" disabled></label>
     <label>Giãn cách hành động (giây)<span>từ <input type="number" min="30" style="width:70px" data-rest-min="${c.id}" value="${c.restMinSeconds}"> đến <input type="number" min="30" style="width:70px" data-rest-max="${c.id}" value="${c.restMaxSeconds}"></span></label>
    </div></details>
  </div>`;
@@ -647,7 +643,7 @@ function markCampaignTask(id,idx,status,error){
  const c=campaigns.find(x=>x.id===id);if(!c)return false;const t=c.tasks[+idx];if(!t)return false;
  if(t.status!=='ready'){const st=$('campaignSummary');if(st)st.textContent='Việc của '+t.target+' chưa đến hạn nên chưa đánh dấu được — chờ giãn cách giây, app sẽ tự mở khi tới lượt trong phiên xử lý thủ công.';return false;}
  t.status=status;t.error=error||'';t.finishedAt=new Date().toISOString();
- c.dailyDone=(c.dailyDone||0)+1;nickDailyInc(t.nick); // moi hanh dong da xu ly (xong/loi/bo qua) deu tinh vao gioi han ngay
+ c.dailyDone=(c.dailyDone||0)+1;nickDailyInc(t.nick); // dem de thong ke/canh bao nhe nguoi la, khong khoa chan
  if(!c.tasks.some(x=>x.status==='waiting'||x.status==='ready')){c.status='done';c.runMode='';c.nextActionAt='';}
  else scheduleNextAfterMark(c);
  c.history.push({date:todayKey(),at:t.finishedAt,note:(TASK_STATUS_LABEL[status]||status)+' — '+t.target+(error?': '+error:'')});
@@ -655,8 +651,8 @@ function markCampaignTask(id,idx,status,error){
  if(currentQueue&&currentQueue.id===id){currentQueue=c;renderQueue();}
  closeManualBar();
  const pr=campaignProgress(c),st=$('campaignSummary');
- if(st)st.textContent='Đã ghi kết quả '+t.target+': '+(TASK_STATUS_LABEL[status]||status)+'. Tiến độ '+pr.done+' thành công · '+pr.failed+' lỗi · '+pr.skipped+' bỏ qua · '+pr.ready+' sẵn sàng · '+pr.waiting+' còn chờ · hôm nay '+(c.dailyDone||0)+'/'+c.dailyLimit+'.'+(c.nextActionAt&&pr.waiting?' Việc tiếp theo tự mở sau giãn cách giây (đếm ngược trong chi tiết).':'');
- if(manualSession&&manualSession.campaignId===id&&(!pr.waiting||(c.dailyDone||0)>=(c.dailyLimit||50)))manualSession=null;
+ if(st)st.textContent='Đã ghi kết quả '+t.target+': '+(TASK_STATUS_LABEL[status]||status)+'. Tiến độ '+pr.done+' thành công · '+pr.failed+' lỗi · '+pr.skipped+' bỏ qua · '+pr.ready+' sẵn sàng · '+pr.waiting+' còn chờ · hôm nay '+(c.dailyDone||0)+' lượt (không khóa).'+(c.nextActionAt&&pr.waiting?' Việc tiếp theo tự mở sau giãn cách giây (đếm ngược trong chi tiết).':'');
+ if(manualSession&&manualSession.campaignId===id&&!pr.waiting)manualSession=null;
  return true;
 }
 let manualCtx=null;
@@ -856,7 +852,6 @@ function renderCampaigns(){
  document.querySelectorAll('[data-delete-campaign]').forEach(b=>b.onclick=()=>{manualSession=null;closeManualBar();campaigns=campaigns.filter(x=>x.id!==b.dataset.deleteCampaign);checkedCampaignIds.delete(b.dataset.deleteCampaign);if(selectedCampaignId===b.dataset.deleteCampaign)selectedCampaignId=null;saveCampaigns();renderCampaigns()});
  document.querySelectorAll('[data-daily-time]').forEach(x=>x.onchange=()=>{const c=campaigns.find(y=>y.id===x.dataset.dailyTime);c.dailyTime=x.value||'08:00';c.updatedAt=new Date().toISOString();saveCampaigns();renderCampaigns()});
  document.querySelectorAll('[data-start-date]').forEach(x=>x.onchange=()=>{const c=campaigns.find(y=>y.id===x.dataset.startDate);c.startDate=x.value||todayKey();c.updatedAt=new Date().toISOString();saveCampaigns();renderCampaigns()});
- document.querySelectorAll('[data-daily-limit]').forEach(x=>x.onchange=()=>{const c=campaigns.find(y=>y.id===x.dataset.dailyLimit);c.dailyLimit=Math.max(1,+x.value||50);c.updatedAt=new Date().toISOString();saveCampaigns();renderCampaigns()});
  document.querySelectorAll('[data-rest-min]').forEach(x=>x.onchange=()=>{const c=campaigns.find(y=>y.id===x.dataset.restMin);c.restMinSeconds=Math.max(30,+x.value||30);c.restMaxSeconds=Math.max(c.restMinSeconds,c.restMaxSeconds);c.restSeconds=c.restMinSeconds;applySpacing(c);c.updatedAt=new Date().toISOString();saveCampaigns();renderCampaigns()});
  document.querySelectorAll('[data-rest-max]').forEach(x=>x.onchange=()=>{const c=campaigns.find(y=>y.id===x.dataset.restMax);c.restMaxSeconds=Math.max(c.restMinSeconds,+x.value||c.restMinSeconds);applySpacing(c);c.updatedAt=new Date().toISOString();saveCampaigns();renderCampaigns()});
  document.querySelectorAll('[data-daily-repeat]').forEach(x=>x.onchange=()=>{const c=campaigns.find(y=>y.id===x.dataset.dailyRepeat);c.dailyRepeat=x.checked;c.updatedAt=new Date().toISOString();saveCampaigns();renderCampaigns()});
@@ -944,7 +939,7 @@ function saveQueue(){localStorage.setItem('zaloweb-desktop-queue',JSON.stringify
 function renderQueue(){
  if(!currentQueue){$('queueStatus').textContent='Chưa có hàng đợi.';$('queueRows').innerHTML='';return}
  const q=currentQueue,done=q.tasks.filter(t=>t.status==='done').length,failed=q.tasks.filter(t=>t.status==='failed').length,skip=q.tasks.filter(t=>t.status==='skipped').length,wait=q.tasks.filter(t=>t.status==='waiting').length,ready=q.tasks.filter(t=>t.status==='ready').length;
- $('queueStatus').textContent=`${q.name} · ${q.projectName} · trạng thái ${q.paused?'tạm dừng':'đang chờ xử lý thủ công'} · tổng ${q.tasks.length}, đã xử lý ${done+failed+skip}/${q.tasks.length}, thành công ${done}, lỗi ${failed}, bỏ qua ${skip}, sẵn sàng ${ready}, còn chờ ${wait}, giới hạn ${q.dailyLimit}/ngày, giãn cách ${q.restMinSeconds||q.restSeconds}–${q.restMaxSeconds||q.restSeconds} giây/hành động, khóa tối đa 50 lượt/ngày/nick · mẫu quay vòng ${rotationOrder((q.contents||[q.content]).length)}${nextContentLabel(q)?' · mẫu tiếp theo: '+nextContentLabel(q):''}.`;
+ $('queueStatus').textContent=`${q.name} · ${q.projectName} · trạng thái ${q.paused?'tạm dừng':'đang chờ xử lý thủ công'} · tổng ${q.tasks.length}, đã xử lý ${done+failed+skip}/${q.tasks.length}, thành công ${done}, lỗi ${failed}, bỏ qua ${skip}, sẵn sàng ${ready}, còn chờ ${wait}, không khóa số lượt/ngày, giãn cách ${q.restMinSeconds||q.restSeconds}–${q.restMaxSeconds||q.restSeconds} giây/hành động · mẫu quay vòng ${rotationOrder((q.contents||[q.content]).length)}${nextContentLabel(q)?' · mẫu tiếp theo: '+nextContentLabel(q):''}.`;
  $('queueRows').innerHTML='<table><tr><th>#</th><th>Đối tượng</th><th>Nick</th><th>Mẫu</th><th>Nội dung</th><th>Kết quả</th><th>Lý do lỗi</th><th></th></tr>'+q.tasks.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.target)}</td><td>${esc(t.nick)}</td><td>Mẫu ${(t.contentIndex??i%(q.contents||[1]).length)+1}</td><td>${esc(t.content)}</td><td>${TASK_STATUS_LABEL[t.status]||esc(t.status)}${t.finishedAt?'<br><span class="muted">'+esc(new Date(t.finishedAt).toLocaleString('vi-VN'))+'</span>':''}</td><td>${t.error?esc(t.error):'—'}</td><td>${t.status==='ready'&&!q.paused?`<button data-copy-task="${i}" class="secondary">Sao chép</button> <button data-done-task="${i}">✅ Xong</button> <button data-fail-task="${i}" class="secondary">❌ Báo lỗi</button> <button data-skip-task="${i}" class="secondary">Bỏ qua</button>`:''}</td></tr>`).join('')+'</table>';
  document.querySelectorAll('[data-copy-task]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(q.tasks[+b.dataset.copyTask].content));
  document.querySelectorAll('[data-done-task]').forEach(b=>b.onclick=()=>markCampaignTask(q.id,+b.dataset.doneTask,'done',''));
@@ -2582,20 +2577,20 @@ function createActionsFromSelection(){
  if(!targets.length){alert('Chưa có hành động nháp nào được tích chọn. Bấm Tải và tạo hành động để quét, rồi tích chọn người trong danh sách hành động.');return false}
  if(!nicks.length){alert('Chọn ít nhất một nick tham gia.');return false}
  const contents=collectContents().length?collectContents():[''];const content=contents[0];
- currentQueue=normalizeCampaign({id:Date.now().toString()+Math.random(),name:$('campaignName').value.trim()||currentProject.name,section:currentSection,projectId:currentProject.id,projectName:currentProject.name,nickIds,nickNames:nicks.map(a=>a.name),targets,content,contents,paused:false,status:'waiting',dailyLimit:50,restSeconds:30,restMinSeconds:30,restMaxSeconds:60,pauseEvery:10,startAt:'08:00',startDate:todayKey(),split:$('splitAccounts').checked,dedupe:$('dedupeTargets').checked,dailyRepeat:true,dailyTime:'08:00',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),history:[{date:todayKey(),at:new Date().toISOString(),note:'Tạo hành động'}],dailyDate:todayKey(),dailyDone:0,
+ currentQueue=normalizeCampaign({id:Date.now().toString()+Math.random(),name:$('campaignName').value.trim()||currentProject.name,section:currentSection,projectId:currentProject.id,projectName:currentProject.name,nickIds,nickNames:nicks.map(a=>a.name),targets,content,contents,paused:false,status:'waiting',dailyLimit:0,restSeconds:30,restMinSeconds:30,restMaxSeconds:60,pauseEvery:10,startAt:'08:00',startDate:todayKey(),split:$('splitAccounts').checked,dedupe:$('dedupeTargets').checked,dailyRepeat:true,dailyTime:'08:00',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),history:[{date:todayKey(),at:new Date().toISOString(),note:'Tạo hành động'}],dailyDate:todayKey(),dailyDone:0,
  tasks:targets.map((target,i)=>{const d=draftChecked.find(x=>x.target===target);const contentIndex=d?d.contentIndex:i%contents.length;return{target,nick:d&&d.nick?d.nick:($('splitAccounts').checked?nicks[i%nicks.length].name:nicks[0].name),contentIndex,contentTemplate:d?d.contentTemplate:contents[contentIndex],content:d?d.content:contents[contentIndex].replaceAll('{name}',target).replaceAll('{full_name}',target),status:'waiting'}})});
  saveQueue();renderQueue();
  const actLabel=currentProject.name;
- const msg='✅ Đã tạo '+targets.length+' hành động "'+actLabel+'" cho '+nicks.map(a=>a.name).join(', ')+' (hôm nay mỗi nick tối đa 50 lượt, giãn cách 30–60 giây). Đang chạy ngầm chuẩn bị/mở đúng người đầu tiên…';
+ const msg='✅ Đã tạo '+targets.length+' hành động "'+actLabel+'" cho '+nicks.map(a=>a.name).join(', ')+' (không khóa số lượt/ngày, giãn cách 30–60 giây). Đang chạy ngầm chuẩn bị/mở đúng người đầu tiên…';
  ['actionStatus','actionStatus2'].forEach(id=>{const el=$(id);if(el)el.textContent=msg});
  return true;
 }
 function sendCreatedActions(){
  if(!currentQueue||!currentQueue.tasks||!currentQueue.tasks.some(t=>t.status==='waiting'||t.status==='ready'))return alert('Chưa có hành động chờ. Bấm Tải và tạo hành động để quét/tạo nháp, tích chọn người rồi bấm Gửi hành động.');
- const capped=currentQueue.tasks.filter(t=>(t.status==='waiting'||t.status==='ready')&&nickDailyCount(t.nick)>=DAILY_CAP_PER_NICK);
- const eligible=currentQueue.tasks.some(t=>(t.status==='waiting'||t.status==='ready')&&nickDailyCount(t.nick)<DAILY_CAP_PER_NICK);
- if(!eligible)return alert('Đã đạt khóa 50 lượt/ngày cho nick của các hành động còn lại. Việc còn lại chờ ngày mới.');
- const msg='Đang chạy ngầm chuẩn bị/hàng đợi/mở lần lượt đúng người trong phiên Zalo Web, soạn/sao chép sẵn nội dung, viền nút Kết bạn/Gửi/Mời. Khung Zalo chỉ hiện khi cần bạn bấm nút cuối hoặc xử lý Kiểm tra bảo mật/QR; bấm xong đánh dấu Xong/Lỗi/Bỏ qua, người tiếp theo tự chuẩn bị ngầm sau giãn cách 30–60 giây.'+(capped.length?' '+capped.length+' hành động của nick đã đủ 50 lượt hôm nay sẽ chờ ngày mới.':'');
+ const eligible=currentQueue.tasks.some(t=>t.status==='waiting'||t.status==='ready');
+ if(!eligible)return alert('Không còn hành động chờ xử lý.');
+ const strangerWarn=/kết bạn|mời vào nhóm/i.test(currentQueue.projectName||'')&&currentQueue.tasks.some(t=>(t.status==='waiting'||t.status==='ready')&&nickDailyCount(t.nick)>=STRANGER_WARN_PER_NICK);
+ const msg='Đang chạy ngầm chuẩn bị/hàng đợi/mở lần lượt đúng người trong phiên Zalo Web, soạn/sao chép sẵn nội dung, viền nút Kết bạn/Gửi/Mời. Khung Zalo chỉ hiện khi cần bạn bấm nút cuối hoặc xử lý Kiểm tra bảo mật/QR; bấm xong đánh dấu Xong/Lỗi/Bỏ qua, người tiếp theo tự chuẩn bị ngầm sau giãn cách 30–60 giây.'+(strangerWarn?' ⚠ Cảnh báo nhẹ: nick đã xử lý từ '+STRANGER_WARN_PER_NICK+' lượt hôm nay và hành động này nhắm người lạ/kết bạn — Zalo có thể xem xét, bạn cân nhắc giãn cách; app không chặn. Nhắn tin với bạn bè thì thoải mái.':'');
  ['actionStatus','actionStatus2'].forEach(id=>{const el=$(id);if(el)el.textContent=msg});
  runCampaigns([currentQueue.id],false,'immediate');
 }
